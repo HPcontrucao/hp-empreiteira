@@ -224,10 +224,17 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
   <p class="tag">Obras em geral · Gás industrial</p>
   <form id="fLogin">
    <div><label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username" inputmode="email" required></div>
-   <div><label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password" required></div>
+   <div><label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password" required minlength="6"></div>
+   <div id="lSenha2W" hidden><label for="lSenha2">Repita a senha</label><input id="lSenha2" type="password" autocomplete="new-password" minlength="6"></div>
    <button class="pri" id="lBtn" type="submit">Entrar</button>
    <p class="msg" id="lMsg" role="alert"></p>
+   <button type="button" class="ghost" id="lModo">Não tem conta? Criar conta</button>
   </form>
+  <div id="espera" hidden>
+   <p class="lead" style="margin:0">Sua conta foi criada. Agora é só pedir para alguém da equipe liberar o seu acesso em <b>Meus dados</b>.</p>
+   <p class="note" id="esperaEmail" style="margin:4px 0 0"></p>
+   <div class="row" style="margin-top:10px"><button class="pri" id="esperaOk" type="button">Já liberaram, entrar</button><button class="ghost" id="esperaSair" type="button">Sair</button></div>
+  </div>
   <p class="foot">Acesso só para a equipe da HP Empreiteira.</p>
  </div>
 </div>
@@ -380,6 +387,10 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
   <p class="note">Baixe uma cópia de todos os dados (catálogo, clientes, pedidos, agenda e equipe) ou traga dados de um arquivo de cópia.</p>
   <div class="row" style="max-width:520px;flex-wrap:wrap"><button id="bkDown" type="button">Baixar cópia dos dados</button><button id="bkUp" type="button" data-w>Restaurar de um arquivo</button></div>
   <input id="bkFile" type="file" accept="application/json,.json" hidden>
+  <div class="sect">Acesso ao app</div>
+  <p class="note">Quem cria uma conta no app só consegue ver os dados depois de ser liberado aqui.</p>
+  <div id="acPend"></div>
+  <div id="acLista"></div>
   <div class="sect">Conta</div>
   <p class="note" id="contaInfo">Conectado.</p>
   <button id="sair" type="button">Sair da conta</button>
@@ -904,14 +915,27 @@ if(!window.supabase||!CFG.url||!CFG.key){
  $('#lBtn').disabled=true;
 }else{
  sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'hp-auth'}});
- $('#fLogin').onsubmit=async e=>{e.preventDefault();lockMsg('');const b=$('#lBtn');b.disabled=true;b.textContent='Entrando…';
-  const {error}=await sb.auth.signInWithPassword({email:$('#lEmail').value.trim(),password:$('#lSenha').value});
-  b.disabled=false;b.textContent='Entrar';
-  if(error)lockMsg(/invalid/i.test(error.message)?'E-mail ou senha incorretos.':'Não foi possível entrar agora. Tente de novo.')};
+ let modo='entrar';
+ const setModo=m=>{modo=m;const c=m==='criar';$('#lSenha2W').hidden=!c;$('#lSenha2').required=c;$('#lBtn').textContent=c?'Criar conta':'Entrar';$('#lModo').textContent=c?'Já tem conta? Entrar':'Não tem conta? Criar conta';$('#lSenha').autocomplete=c?'new-password':'current-password';lockMsg('')};
+ $('#lModo').onclick=()=>setModo(modo==='criar'?'entrar':'criar');
+ const errTxt=e=>{const m=(e&&e.message)||'';return /invalid login/i.test(m)?'E-mail ou senha incorretos.':/not confirmed/i.test(m)?'Confirme o e-mail pelo link que enviamos e tente de novo.':/already registered|already exists/i.test(m)?'Este e-mail já tem conta. Toque em Entrar.':/password/i.test(m)?'A senha precisa ter pelo menos 6 caracteres.':/rate limit/i.test(m)?'Muitas tentativas. Aguarde alguns minutos.':/signups not allowed|disabled/i.test(m)?'A criação de contas está desligada.':'Não foi possível agora. Tente de novo.'};
+ $('#fLogin').onsubmit=async e=>{e.preventDefault();lockMsg('');const b=$('#lBtn'),email=$('#lEmail').value.trim(),senha=$('#lSenha').value;
+  if(modo==='criar'&&senha!==$('#lSenha2').value){lockMsg('As senhas não são iguais.');return}
+  b.disabled=true;const t=b.textContent;b.textContent=modo==='criar'?'Criando…':'Entrando…';
+  let r;if(modo==='criar'){r=await sb.auth.signUp({email,password:senha,options:{emailRedirectTo:location.origin+location.pathname}});
+   if(!r.error&&!r.data.session){const x=await sb.auth.signInWithPassword({email,password:senha});if(x.error){b.disabled=false;b.textContent=t;lockMsg(/not confirmed/i.test(x.error.message)?'Conta criada. Abra o e-mail de confirmação que enviamos e depois toque em Entrar.':errTxt(x.error));setModo('entrar');return}}}
+  else r=await sb.auth.signInWithPassword({email,password:senha});
+  b.disabled=false;b.textContent=t;if(r.error)lockMsg(errTxt(r.error))};
+ $('#esperaOk').onclick=()=>location.reload();
+ $('#esperaSair').onclick=async()=>{await sb.auth.signOut();location.reload()};
  $('#sair').onclick=async()=>{await sb.auth.signOut();location.reload()};
  let started=false;
  sb.auth.onAuthStateChange((ev,session)=>{
-  if(session){hideLogin();$('#contaInfo').textContent='Conectado como '+(session.user.email||'')+'.';if(!started){started=true;startDb()}}
+  if(session){if(started)return;started=true;$('#contaInfo').textContent='Conectado como '+(session.user.email||'')+'.';
+   sb.rpc('tenho_acesso').then(({data,error})=>{
+    if(error){started=false;lockMsg('Sem conexão. Verifique a internet e tente de novo.');showLogin();return}
+    if(!data){$('#fLogin').hidden=true;$('#espera').hidden=false;$('#esperaEmail').textContent='Conta: '+(session.user.email||'');showLogin();return}
+    hideLogin();startDb();carregarAcesso()})}
   else if(ev!=='INITIAL_SESSION'||!started)showLogin();
  });
 }
@@ -923,6 +947,18 @@ $('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
  if(!o||!o.c){toast('Este arquivo não é uma cópia do app.');return}
  let n=0;try{for(const k of COLS)for(const x of (o.c[k]||[]))if(x&&x.id){await put(k,x);n++}
   if(o.perfil&&Object.keys(o.perfil).length)await putPerfil(o.perfil);toast(n+' registro(s) restaurados.')}catch(err){fail(err)}};
+async function carregarAcesso(){
+ if(!sb)return;const me=((await sb.auth.getUser()).data.user||{}).email||'';
+ const [a,pn]=await Promise.all([sb.from('acesso').select('email,criado').order('criado'),sb.rpc('pendentes')]);
+ const pend=pn.data||[],lib=a.data||[];
+ $('#acPend').innerHTML=pend.length?`<p class="eyebrow" style="margin-top:6px">Esperando liberação</p>`+pend.map(x=>`<div class="card" style="padding:12px 16px;gap:8px;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px"><span>${esc(x.email)}</span><button class="sm pri" type="button" data-lib="${esc(x.email)}">Liberar acesso</button></div>`).join(''):'';
+ $('#acLista').innerHTML=`<p class="eyebrow" style="margin-top:10px">Com acesso</p>`+lib.map(x=>`<div class="card" style="padding:12px 16px;gap:8px;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px"><span>${esc(x.email)}${x.email===me.toLowerCase()?' <span class="note">(você)</span>':''}</span>${x.email===me.toLowerCase()?'':`<button class="sm ghost" type="button" data-tir="${esc(x.email)}">Tirar acesso</button>`}</div>`).join('');
+}
+document.addEventListener('click',async e=>{const l=e.target.closest('[data-lib]'),t=e.target.closest('[data-tir]');
+ if(l){const {error}=await sb.from('acesso').insert({email:l.dataset.lib});error?toast('Não foi possível liberar.'):toast('Acesso liberado');carregarAcesso()}
+ if(t){if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='Confirmar';setTimeout(()=>{if(t.isConnected){t.dataset.ok='';t.textContent='Tirar acesso'}},4000);return}
+  const {error}=await sb.from('acesso').delete().eq('email',t.dataset.tir);error?toast('Não foi possível tirar o acesso.'):toast('Acesso retirado');carregarAcesso()}});
+addEventListener('hashchange',()=>{if(location.hash==='#perfil'&&S.mode==='db')carregarAcesso()});
 function startDb(){
  const d=sbDb(sb);
  db=d;S.mode='db';
