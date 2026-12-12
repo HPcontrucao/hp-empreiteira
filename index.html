@@ -926,7 +926,7 @@ if(!window.supabase||!CFG.url||!CFG.key){
  let modo='entrar';
  const setModo=m=>{modo=m;const c=m==='criar';$('#lSenha2W').hidden=!c;$('#lSenha2').required=c;$('#lBtn').textContent=c?'Criar conta':'Entrar';$('#lModo').textContent=c?'Já tem conta? Entrar':'Não tem conta? Criar conta';$('#lSenha').autocomplete=c?'new-password':'current-password';lockMsg('')};
  $('#lModo').onclick=()=>setModo(modo==='criar'?'entrar':'criar');
- const errTxt=e=>{const m=(e&&e.message)||'';return /invalid login/i.test(m)?'E-mail ou senha incorretos.':/not confirmed/i.test(m)?'Confirme o e-mail pelo link que enviamos e tente de novo.':/already registered|already exists/i.test(m)?'Este e-mail já tem conta. Toque em Entrar.':/password/i.test(m)?'A senha precisa ter pelo menos 6 caracteres.':/rate limit/i.test(m)?'Muitas tentativas. Aguarde alguns minutos.':/signups not allowed|disabled/i.test(m)?'A criação de contas está desligada.':'Não foi possível agora. Tente de novo.'};
+ const errTxt=e=>{const m=(e&&e.message)||'';return /invalid login/i.test(m)?'E-mail ou senha incorretos.':/not confirmed/i.test(m)?'Confirme o e-mail pelo link que enviamos e tente de novo.':/already registered|already exists/i.test(m)?'Este e-mail já tem conta. Toque em Entrar.':/password/i.test(m)?'A senha precisa ter pelo menos 6 caracteres.':/rate limit|seconds|security purposes/i.test(m)?'Muitas tentativas. Aguarde 1 minuto.':/signups not allowed|disabled/i.test(m)?'A criação de contas está desligada.':'Não foi possível agora. Tente de novo.'};
  $('#fLogin').onsubmit=async e=>{e.preventDefault();lockMsg('');const b=$('#lBtn'),email=$('#lEmail').value.trim(),senha=$('#lSenha').value;
   if(modo==='criar'&&senha!==$('#lSenha2').value){lockMsg('As senhas não são iguais.');return}
   b.disabled=true;const t=b.textContent;b.textContent=modo==='criar'?'Criando…':'Entrando…';
@@ -937,7 +937,7 @@ if(!window.supabase||!CFG.url||!CFG.key){
  $('#esperaOk').onclick=()=>location.reload();
  $('#lEsqueci').onclick=async()=>{const email=$('#lEmail').value.trim();if(!email){lockMsg('Digite seu e-mail acima e toque de novo em Esqueci minha senha.');$('#lEmail').focus();return}
   const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
-  lockMsg(error?(/rate/i.test(error.message)?'Muitas tentativas. Aguarde alguns minutos.':'Não foi possível enviar agora.'):'Enviamos um link para '+email+'. Abra o e-mail neste aparelho para criar uma senha nova.')};
+  lockMsg(error?(error.status===429||/rate|seconds|security/i.test(error.message)?'O e-mail já foi enviado. Confira a caixa de entrada e o spam, ou aguarde 1 minuto para pedir de novo.':'Não foi possível enviar agora.'):'Enviamos um link para '+email+'. Abra o e-mail neste aparelho para criar uma senha nova.')};
  const novaSenha=()=>{$('#fLogin').hidden=true;$('#espera').hidden=true;$('#fNova').hidden=false;showLogin();setTimeout(()=>$('#nSenha').focus(),50)};
  $('#trocaSenha').onclick=novaSenha;
  $('#fNova').onsubmit=async e=>{e.preventDefault();const a=$('#nSenha').value;if(a!==$('#nSenha2').value){$('#nMsg').textContent='As senhas não são iguais.';return}
