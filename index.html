@@ -229,6 +229,14 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
    <button class="pri" id="lBtn" type="submit">Entrar</button>
    <p class="msg" id="lMsg" role="alert"></p>
    <button type="button" class="ghost" id="lModo">Não tem conta? Criar conta</button>
+   <button type="button" class="ghost" id="lEsqueci" style="font-size:14px;min-height:36px">Esqueci minha senha</button>
+  </form>
+  <form id="fNova" hidden>
+   <p class="lead" style="margin:0;text-align:center">Crie uma senha nova para a sua conta.</p>
+   <div><label for="nSenha">Senha nova</label><input id="nSenha" type="password" autocomplete="new-password" minlength="6" required></div>
+   <div><label for="nSenha2">Repita a senha nova</label><input id="nSenha2" type="password" autocomplete="new-password" minlength="6" required></div>
+   <button class="pri" type="submit" id="nBtn">Salvar senha nova</button>
+   <p class="msg" id="nMsg" role="alert"></p>
   </form>
   <div id="espera" hidden>
    <p class="lead" style="margin:0">Sua conta foi criada. Agora é só pedir para alguém da equipe liberar o seu acesso em <b>Meus dados</b>.</p>
@@ -393,7 +401,7 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
   <div id="acLista"></div>
   <div class="sect">Conta</div>
   <p class="note" id="contaInfo">Conectado.</p>
-  <button id="sair" type="button">Sair da conta</button>
+  <div class="row" style="max-width:520px;flex-wrap:wrap"><button id="trocaSenha" type="button">Trocar minha senha</button><button id="sair" type="button">Sair da conta</button></div>
  </section>
 </div></main>
 
@@ -927,11 +935,21 @@ if(!window.supabase||!CFG.url||!CFG.key){
   else r=await sb.auth.signInWithPassword({email,password:senha});
   b.disabled=false;b.textContent=t;if(r.error)lockMsg(errTxt(r.error))};
  $('#esperaOk').onclick=()=>location.reload();
+ $('#lEsqueci').onclick=async()=>{const email=$('#lEmail').value.trim();if(!email){lockMsg('Digite seu e-mail acima e toque de novo em Esqueci minha senha.');$('#lEmail').focus();return}
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+  lockMsg(error?(/rate/i.test(error.message)?'Muitas tentativas. Aguarde alguns minutos.':'Não foi possível enviar agora.'):'Enviamos um link para '+email+'. Abra o e-mail neste aparelho para criar uma senha nova.')};
+ const novaSenha=()=>{$('#fLogin').hidden=true;$('#espera').hidden=true;$('#fNova').hidden=false;showLogin();setTimeout(()=>$('#nSenha').focus(),50)};
+ $('#trocaSenha').onclick=novaSenha;
+ $('#fNova').onsubmit=async e=>{e.preventDefault();const a=$('#nSenha').value;if(a!==$('#nSenha2').value){$('#nMsg').textContent='As senhas não são iguais.';return}
+  $('#nBtn').disabled=true;const {error}=await sb.auth.updateUser({password:a});$('#nBtn').disabled=false;
+  if(error){$('#nMsg').textContent=/different|same/i.test(error.message)?'Use uma senha diferente da anterior.':/password/i.test(error.message)?'A senha precisa ter pelo menos 6 caracteres.':'Não foi possível salvar. Tente de novo.';return}
+  toast('Senha nova salva');location.hash='perfil';location.reload()};
  $('#esperaSair').onclick=async()=>{await sb.auth.signOut();location.reload()};
  $('#sair').onclick=async()=>{await sb.auth.signOut();location.reload()};
  let started=false;
  sb.auth.onAuthStateChange((ev,session)=>{
-  if(session){if(started)return;started=true;$('#contaInfo').textContent='Conectado como '+(session.user.email||'')+'.';
+  if(ev==='PASSWORD_RECOVERY'){novaSenha();return}
+  if(session){if(started||!$('#fNova').hidden)return;started=true;$('#contaInfo').textContent='Conectado como '+(session.user.email||'')+'.';
    sb.rpc('tenho_acesso').then(({data,error})=>{
     if(error){started=false;lockMsg('Sem conexão. Verifique a internet e tente de novo.');showLogin();return}
     if(!data){$('#fLogin').hidden=true;$('#espera').hidden=false;$('#esperaEmail').textContent='Conta: '+(session.user.email||'');showLogin();return}
