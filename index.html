@@ -115,8 +115,9 @@ button svg,.btn svg{width:18px;height:18px;flex:none}
 .x{background:none;border:0;color:var(--mut);min-width:40px;min-height:40px;padding:0}
 .x:hover{color:var(--ink)}
 .adder{display:flex;gap:10px;flex-wrap:wrap}
-.mat{display:grid;grid-template-columns:minmax(0,1fr) 92px 110px 40px;gap:8px;align-items:center}
-@media(max-width:520px){.mat{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:10px}.mat [data-mn]{grid-column:1/-1}}
+.mat{display:grid;grid-template-columns:minmax(0,1fr) 92px 110px 170px 40px;gap:8px;align-items:center}
+.mat [data-mi]{font-size:14.5px}
+@media(max-width:520px){.mat{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:10px}.mat [data-mn],.mat [data-mi]{grid-column:1/-1}.mat [data-mi]{order:5}}
 .adder select{flex:1 1 220px}
 
 .picker{position:relative}
@@ -341,7 +342,7 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
     <div id="itens"></div>
     <div class="adder"><select id="addSel" aria-label="Escolher serviço"></select><button id="addBtn"><svg><use href="#i-plus"/></svg>Adicionar</button></div>
     <div class="sect">Materiais</div>
-    <p class="note">Lista do que o cliente precisa comprar. Não entra no valor do orçamento.</p>
+    <p class="note">Em cada material, escolha quem compra: o cliente ou o próprio Hércules (incluso no valor do serviço). A lista não soma no total do orçamento.</p>
     <div id="mats" class="list" style="gap:8px"></div>
     <datalist id="matSug"></datalist>
     <div class="row" style="margin-top:10px;max-width:320px"><button id="matAdd"><svg><use href="#i-plus"/></svg>Adicionar material</button></div>
@@ -616,6 +617,7 @@ let db=null,draft=loadDraft();
 /* ---------- armazenamento ---------- */
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function matResumo(ms){ms=(ms||[]).filter(m=>m.nome);const i=ms.filter(m=>m.inc).length,c=ms.length-i;return [c&&`${c} por conta do cliente`,i&&`${i} ${i===1?'incluso':'inclusos'} no serviço`].filter(Boolean).join(' · ')}
 function blank(){return{clienteId:'',cli:'',cpf:'',tel:'',end:'',itens:[],mats:[],prazo:'',prazoU:'dias úteis',extra:'',desc:'',obs:'',id:null,num:''}}
 function loadDraft(){return Object.assign(blank(),lsGet('ped_draft',{}))}
 function keepDraft(){lsSet('ped_draft',draft)}
@@ -749,7 +751,7 @@ function renderItens(){
 }
 function totals(d=draft){const serv=(d.itens||[]).reduce((t,it)=>t+num(it.qtd)*num(it.preco),0);const extra=0,dp=Math.min(100,Math.max(0,num(d.desc)));const desc=(serv+extra)*dp/100;return{serv,extra,dp,desc,tot:serv+extra-desc}}
 function calc(){const t=totals();
- $('#tServ').textContent=brl(t.serv);$('#tPrazo').textContent=prazoTxt(draft)||'A definir';$('#tMat').textContent=(draft.mats||[]).filter(m=>m.nome).length?`${draft.mats.filter(m=>m.nome).length} itens, por conta do cliente`:'Por conta do cliente';
+ $('#tServ').textContent=brl(t.serv);$('#tPrazo').textContent=prazoTxt(draft)||'A definir';$('#tMat').textContent=matResumo(draft.mats)||'Nenhum na lista';
  $('#tDescL').textContent=t.dp?`Desconto (${fq(t.dp)}%)`:'Desconto';$('#tDesc').textContent=(t.desc?'− ':'')+brl(t.desc);$('#tTot').textContent=brl(t.tot);
  $('#oTit').textContent=draft.id&&draft.num?'Orçamento '+draft.num:'Novo orçamento';keepDraft()}
 function fillDraftForm(){$('#oEnd').value=draft.end;$('#oPrazo').value=draft.prazo||'';$('#oPrazoU').value=draft.prazoU||'dias úteis';renderMats();$('#oDesc').value=draft.desc;$('#oObs').value=draft.obs;renderCliSel();renderItens()}
@@ -781,11 +783,11 @@ const MSUG=['Cimento (saco 50 kg)','Areia média','Areia fina','Brita 1','Cal hi
 function renderMats(){
  if(!draft.mats)draft.mats=[];
  $('#matSug').innerHTML=MSUG.map(m=>`<option value="${esc(m)}">`).join('');
- $('#mats').innerHTML=draft.mats.length?draft.mats.map((m,i)=>`<div class="mat"><input data-mn="${i}" list="matSug" value="${esc(m.nome)}" placeholder="Material" aria-label="Material"><input data-mq="${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(m.qtd)}" placeholder="Qtd." aria-label="Quantidade"><select data-mu="${i}" aria-label="Unidade">${MUN.map(u=>`<option ${u===(m.un||'un')?'selected':''}>${u}</option>`).join('')}</select><button class="x" data-mr="${i}" aria-label="Remover material"><svg><use href="#i-x"/></svg></button></div>`).join(''):'<div class="empty" style="padding:18px">Nenhum material na lista.</div>';
+ $('#mats').innerHTML=draft.mats.length?draft.mats.map((m,i)=>`<div class="mat"><input data-mn="${i}" list="matSug" value="${esc(m.nome)}" placeholder="Material" aria-label="Material"><input data-mq="${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(m.qtd)}" placeholder="Qtd." aria-label="Quantidade"><select data-mu="${i}" aria-label="Unidade">${MUN.map(u=>`<option ${u===(m.un||'un')?'selected':''}>${u}</option>`).join('')}</select><select data-mi="${i}" aria-label="Quem compra"><option value="" ${m.inc?'':'selected'}>Cliente compra</option><option value="1" ${m.inc?'selected':''}>Incluso no serviço</option></select><button class="x" data-mr="${i}" aria-label="Remover material"><svg><use href="#i-x"/></svg></button></div>`).join(''):'<div class="empty" style="padding:18px">Nenhum material na lista.</div>';
 }
-$('#matAdd').onclick=()=>{draft.mats=draft.mats||[];draft.mats.push({nome:'',qtd:'',un:'un'});renderMats();calc();const l=$('#mats').querySelectorAll('[data-mn]');l[l.length-1]?.focus()};
+$('#matAdd').onclick=()=>{draft.mats=draft.mats||[];const ult=draft.mats[draft.mats.length-1];draft.mats.push({nome:'',qtd:'',un:'un',inc:!!ult?.inc});renderMats();calc();const l=$('#mats').querySelectorAll('[data-mn]');l[l.length-1]?.focus()};
 $('#mats').addEventListener('input',e=>{const d=e.target.dataset;const i=d.mn??d.mq??d.mu;if(i==null)return;const m=draft.mats[+i];if(d.mn!=null)m.nome=e.target.value;if(d.mq!=null)m.qtd=e.target.value;if(d.mu!=null)m.un=e.target.value;calc()});
-$('#mats').addEventListener('change',e=>{const d=e.target.dataset;if(d.mu!=null){draft.mats[+d.mu].un=e.target.value;calc()}});
+$('#mats').addEventListener('change',e=>{const d=e.target.dataset;if(d.mu!=null){draft.mats[+d.mu].un=e.target.value;calc()}if(d.mi!=null){draft.mats[+d.mi].inc=!!e.target.value;calc()}});
 $('#mats').addEventListener('click',e=>{const b=e.target.closest('[data-mr]');if(!b)return;draft.mats.splice(+b.dataset.mr,1);renderMats();calc()});
 
 /* ---------- imagem do orçamento ---------- */
@@ -821,8 +823,9 @@ async function pedidoCanvas(){
  F(500,15,'h');sp(4);T('TOTAL DO ORÇAMENTO',P+36,y+72,'#d8c2a0');sp(0);F(500,56,'h');T(brl(t.tot),W-P-36,y+90,'#d8c2a0','right');y+=180;
  const blk=(tit,txt)=>{if(!txt)return;F(500,15,'h');sp(4);T(tit,P,y,B);sp(0);y+=34;F(400,18);wrap(txt,W-2*P).forEach(s=>{T(s,P,y,'#45423e');y+=28});y+=24};
  const ms=(draft.mats||[]).filter(m=>m.nome);
- if(ms.length){F(500,15,'h');sp(4);T('MATERIAIS',P,y,B);sp(0);F(400,15);T('por conta do cliente',W-P,y,M,'right');y+=20;
-  ms.forEach(m=>{F(400,18);const PL={saco:'sacos',lata:'latas',barra:'barras','peça':'peças',rolo:'rolos',caixa:'caixas',milheiro:'milheiros'};const u=m.un||'un';const q=m.qtd?`${fq(m.qtd)} ${num(m.qtd)>1&&PL[u]?PL[u]:u}`:'';const ls=wrap(m.nome,W-2*P-200);ls.forEach((s,j)=>T(s,P,y+30+j*26,C));F(600,18);T(q,W-P,y+30,C,'right');y+=30+(ls.length-1)*26+16;line(y)});y+=44}
+ const matBloco=(lst,sub)=>{if(!lst.length)return;F(500,15,'h');sp(4);T('MATERIAIS',P,y,B);sp(0);F(400,15);T(sub,W-P,y,M,'right');y+=20;
+  lst.forEach(m=>{F(400,18);const PL={saco:'sacos',lata:'latas',barra:'barras','peça':'peças',rolo:'rolos',caixa:'caixas',milheiro:'milheiros'};const u=m.un||'un';const q=m.qtd?`${fq(m.qtd)} ${num(m.qtd)>1&&PL[u]?PL[u]:u}`:'';const ls=wrap(m.nome,W-2*P-200);ls.forEach((s,j)=>T(s,P,y+30+j*26,C));F(600,18);T(q,W-P,y+30,C,'right');y+=30+(ls.length-1)*26+16;line(y)});y+=44};
+ matBloco(ms.filter(m=>m.inc),'inclusos no serviço');matBloco(ms.filter(m=>!m.inc),'por conta do cliente');
  blk('OBSERVAÇÕES',draft.obs);blk('CONDIÇÕES',p.cond??COND);
  y+=16;line(y);y+=40;F(400,15);T([emp(),'CNPJ '+fmtCnpj(cnpjDe(p)),p.tel].filter(Boolean).join('  ·  '),W/2,y,M,'center');y+=P-16;
  const out=document.createElement('canvas');out.width=W;out.height=Math.ceil(y);out.getContext('2d').drawImage(cv,0,0);return out;
@@ -1060,7 +1063,7 @@ async function copiar(t){try{await navigator.clipboard.writeText(t);toast('Copia
 function openNf(o){if(!o)return;nfOrc=o;const c=find('clientes',o.clienteId)||{};
  const cpf=o.cpf||c.cpf||'',end=o.end||c.end||'';
  const serv=(o.itens||[]).map(i=>`${i.nome} - ${fq(i.qtd)} ${num(i.qtd)===1?unName(i.un):i.un==='un'?'unidades':i.un==='diária'?'diárias':i.un==='serviço'?'serviços':i.un} x ${brl(i.preco)} = ${brl(num(i.qtd)*num(i.preco))}`).join('\n');
- const desc=`Prestação de serviços de ${(o.itens||[]).map(i=>i.nome.toLowerCase()).join(', ')||'obra'}, conforme orçamento ${o.num||''}${end?', no endereço '+end:''}.\n${serv}${num(o.desc)?`\nDesconto de ${fq(o.desc)}%`:''}\nMateriais por conta do cliente.`;
+ const desc=`Prestação de serviços de ${(o.itens||[]).map(i=>i.nome.toLowerCase()).join(', ')||'obra'}, conforme orçamento ${o.num||''}${end?', no endereço '+end:''}.\n${serv}${num(o.desc)?`\nDesconto de ${fq(o.desc)}%`:''}${(()=>{const mi=(o.mats||[]).filter(m=>m.nome&&m.inc),mc=(o.mats||[]).filter(m=>m.nome&&!m.inc);return (mi.length?`\nMateriais inclusos no serviço: ${mi.map(m=>m.nome).join(', ')}.`:'')+(mc.length?`\nMateriais por conta do cliente: ${mc.map(m=>m.nome).join(', ')}.`:'')})()}`;
  nfTxt=[['Tomador (cliente)',o.cli||c.nome||''],['CPF do cliente',cpf?fmtCpf(cpf):''],['Endereço da obra',end],['Valor do serviço',num(o.total).toFixed(2).replace('.',',')],['Descrição do serviço',desc],['Prestador',`${emp()} · CNPJ ${fmtCnpj(cnpjDe(S.perfil))}`]].filter(x=>x[1]);
  $('#nfCampos').innerHTML=nfTxt.map(([k,v],i)=>`<div class="cp"><div><span>${esc(k)}</span>${esc(v)}</div><button type="button" class="sm" data-cp="${i}">Copiar</button></div>`).join('');
  $('#nfNum').value=o.nf?.num||'';$('#nfData').value=o.nf?.data||ymd(new Date());$('#nfDlg').showModal();$('#nfDlg').scrollTop=0}
