@@ -558,6 +558,8 @@ const unName=u=>u==='un'?'unidade':u;
 const COND='Orçamento válido por 15 dias. Materiais por conta do cliente, salvo quando indicado. Pagamento combinado na aprovação.';
 const SUB='Obras em geral e sistemas de gás industrial';
 const EMP='HP Empreiteira';
+const CNPJ='40677186000132';
+const cnpjDe=p=>digits(p&&p.cnpj)||CNPJ;
 const ST={feito:'Feito',aprovado:'Aprovado',concluido:'Concluído',cancelado:'Cancelado'};
 const FECHADO=s=>s==='aprovado'||s==='concluido';
 const EXEMPLOS=[
@@ -621,7 +623,7 @@ function renderHead(){
  $('#hNome').textContent=emp();$('#hSub').textContent=shortTag();
  $('#hWho').innerHTML=(p.nome||p.tel||p.cid)?`<b>${esc(p.nome||'')}</b>${esc([p.tel,p.cid].filter(Boolean).join(' · '))}`:'';
  if(document.activeElement?.closest('#fPerfil'))return;
- $('#pEmp').value=p.empresa||'';$('#pNome').value=p.nome||'';$('#pTel').value=p.tel||'';$('#pCid').value=p.cid||'';$('#pCnpj').value=fmtCnpj(p.cnpj||'');$('#pSub').value=p.sub||'';$('#pCond').value=p.cond??COND;
+ $('#pEmp').value=p.empresa||'';$('#pNome').value=p.nome||'';$('#pTel').value=p.tel||'';$('#pCid').value=p.cid||'';$('#pCnpj').value=fmtCnpj(cnpjDe(p));$('#pSub').value=p.sub||'';$('#pCond').value=p.cond??COND;
 }
 
 /* ---------- catálogo ---------- */
@@ -768,7 +770,7 @@ async function pedidoCanvas(){
  const k=104/120;x.save();x.translate(P,y);x.scale(k,k);x.strokeStyle=B;x.lineWidth=1.8;x.beginPath();x.arc(60,60,53,0,Math.PI*2);x.stroke();
  x.strokeStyle=C;x.lineWidth=4.2;x.beginPath();x.moveTo(35.5,35);x.lineTo(35.5,85);x.moveTo(35.5,60);x.lineTo(61.5,60);x.moveTo(61.5,35);x.lineTo(61.5,85);x.moveTo(61.5,35);x.lineTo(72,35);x.arc(72,47.5,12.5,-Math.PI/2,Math.PI/2);x.lineTo(61.5,60);x.stroke();x.restore();
  F(500,46,'h');sp(0);T(emp(),P+132,y+56);F(500,15,'h');sp(3.5);T(shortTag().toUpperCase(),P+134,y+86,M);sp(0);
- F(400,17);[p.nome,p.tel,p.cnpj&&'CNPJ '+fmtCnpj(p.cnpj),p.cid].filter(Boolean).forEach((s,i)=>T(s,W-P,y+30+i*26,M,'right'));
+ F(400,17);[p.nome,p.tel,'CNPJ '+fmtCnpj(cnpjDe(p)),p.cid].filter(Boolean).forEach((s,i)=>T(s,W-P,y+30+i*26,M,'right'));
  y+=140;line(y);y+=56;
  F(500,16,'h');sp(4);T('ORÇAMENTO',P,y,B);sp(0);y+=48;F(500,40,'h');T(draft.num||'',P,y);y+=44;
  const cols=[['Cliente',draft.cli||'—'],[draft.cpf?'CPF':'Telefone',draft.cpf?fmtCpf(draft.cpf):(draft.tel||'—')],['Data',new Date().toLocaleDateString('pt-BR')]];
@@ -789,7 +791,7 @@ async function pedidoCanvas(){
  if(ms.length){F(500,15,'h');sp(4);T('MATERIAIS',P,y,B);sp(0);F(400,15);T('por conta do cliente',W-P,y,M,'right');y+=20;
   ms.forEach(m=>{F(400,18);const PL={saco:'sacos',lata:'latas',barra:'barras','peça':'peças',rolo:'rolos',caixa:'caixas',milheiro:'milheiros'};const u=m.un||'un';const q=m.qtd?`${fq(m.qtd)} ${num(m.qtd)>1&&PL[u]?PL[u]:u}`:'';const ls=wrap(m.nome,W-2*P-200);ls.forEach((s,j)=>T(s,P,y+30+j*26,C));F(600,18);T(q,W-P,y+30,C,'right');y+=30+(ls.length-1)*26+16;line(y)});y+=44}
  blk('OBSERVAÇÕES',draft.obs);blk('CONDIÇÕES',p.cond??COND);
- y+=16;line(y);y+=40;F(400,15);T([emp(),p.cnpj&&'CNPJ '+fmtCnpj(p.cnpj),p.tel].filter(Boolean).join('  ·  '),W/2,y,M,'center');y+=P-16;
+ y+=16;line(y);y+=40;F(400,15);T([emp(),'CNPJ '+fmtCnpj(cnpjDe(p)),p.tel].filter(Boolean).join('  ·  '),W/2,y,M,'center');y+=P-16;
  const out=document.createElement('canvas');out.width=W;out.height=Math.ceil(y);out.getContext('2d').drawImage(cv,0,0);return out;
 }
 let imgBlob=null,dl=null;
@@ -799,7 +801,7 @@ async function abrirImagem(){
  const im=$('#pedImg');if(im.dataset.u)URL.revokeObjectURL(im.dataset.u);im.dataset.u=URL.createObjectURL(imgBlob);im.src=im.dataset.u;
  $('#imgSave').hidden=!dl;$('#st1').textContent=dl?'Toque em Salvar ou compartilhar imagem (no celular, escolha o WhatsApp direto).':'Toque e segure na imagem para salvar ou compartilhar.';
  const d=digits(draft.tel),nm=(draft.cli||'').split(' ')[0];
- $('#imgZap').href='https://wa.me/'+(d.length>=10?(d.length<=11?'55'+d:d):'')+'?text='+encodeURIComponent(`Olá${nm?' '+nm:''}! Segue o orçamento ${draft.num} da ${emp()}. Qualquer dúvida, estou à disposição.`);
+ $('#imgZap').href='https://wa.me/'+(d.length>=10?(d.length<=11?'55'+d:d):'')+'?text='+encodeURIComponent(`Olá${nm?' '+nm:''}! Segue o orçamento ${draft.num} da ${emp()} (CNPJ ${fmtCnpj(cnpjDe(S.perfil))}). Qualquer dúvida, estou à disposição.`);
  $('#imgDlg').showModal();$('#imgDlg').scrollTop=0;
 }
 $('#imgSave').onclick=async()=>{if(!dl||!imgBlob)return;
@@ -992,7 +994,7 @@ $('#v-financeiro').addEventListener('click',e=>{const t=e.target.closest('button
 /* ---------- perfil ---------- */
 $('#pCnpj').addEventListener('input',e=>{e.target.value=fmtCnpj(e.target.value)});
 $('#fPerfil').addEventListener('submit',async e=>{e.preventDefault();
- const p={empresa:$('#pEmp').value.trim(),nome:$('#pNome').value.trim(),tel:$('#pTel').value.trim(),cid:$('#pCid').value.trim(),cnpj:digits($('#pCnpj').value),sub:$('#pSub').value.trim(),cond:$('#pCond').value.trim()};
+ const p={empresa:$('#pEmp').value.trim(),nome:$('#pNome').value.trim(),tel:$('#pTel').value.trim(),cid:$('#pCid').value.trim(),cnpj:digits($('#pCnpj').value)||CNPJ,sub:$('#pSub').value.trim(),cond:$('#pCond').value.trim()};
  try{await putPerfil(p);if(S.mode==='db'){S.perfil=p;renderHead()}toast('Dados salvos')}catch(err){fail(err)}});
 $('#exemplos').onclick=async()=>{const have=new Set(S.c.servicos.map(s=>(s.nome||'').toLowerCase()));let n=0;
  try{for(const [i,e] of EXEMPLOS.entries()){if(have.has(e.nome.toLowerCase()))continue;await put('servicos',{id:uid(),ordem:S.c.servicos.length+i,...e});n++}
