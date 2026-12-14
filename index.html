@@ -195,6 +195,22 @@ nav .wrap{display:grid;grid-template-columns:repeat(6,1fr);padding:0}
 .lanc .meta{display:block}.lanc b{font:500 17px var(--head);white-space:nowrap}
 .lanc b.in{color:light-dark(#3f6b4c,#8fc19d)}.lanc b.ret{color:var(--bronze)}.lanc b.out{color:light-dark(#a24a35,#e08f7b)}
 .lanc button{flex:none}
+.chart{--c-in:light-dark(#26282b,#e9e5de);--c-mat:light-dark(#257de0,#338ced);--c-mo:light-dark(#f47230,#e76624);--c-out:light-dark(#00b894,#00a888);--c-ret:light-dark(#f2a600,#d28e05);background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 10px;position:relative}
+.chart svg{display:block;overflow:visible}
+.chart .gl{stroke:var(--line);stroke-width:1}.chart .ax{fill:var(--mut);font:12px Manrope,system-ui,sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink);margin-bottom:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.chart .hit{fill:transparent;cursor:pointer}.chart .hit:hover,.chart .hit.on{fill:light-dark(rgba(38,40,43,.05),rgba(255,255,255,.06))}
+.tip{position:absolute;z-index:3;pointer-events:none;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 6px 24px rgba(0,0,0,.12);padding:10px 12px;font-size:13px;min-width:190px}
+.tip b{font:500 15px var(--head);display:block;margin-bottom:4px}.tip div{display:flex;justify-content:space-between;gap:12px}.tip i{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:6px}
+.resumo{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:4px}
+.resumo td{padding:9px 2px;border-bottom:1px solid var(--line)}.resumo td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+.resumo i{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:8px}
+.resumo tr.tot td{font-weight:700;border-bottom:0;padding-top:12px}.resumo .pc{color:var(--mut);font-weight:500;font-size:13px;margin-left:6px}
+.btnlink{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:var(--r);text-decoration:none;font-weight:600;flex:1 1 0;border:1px solid var(--pri)}
+.cp{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg)}
+.cp span{display:block;font-size:12px;color:var(--mut)}.cp div{white-space:pre-wrap;word-break:break-word}.cp button{flex:none;min-height:36px;padding:0 12px;font-size:14px}
+.nfok{font-size:13px;color:light-dark(#3f6b4c,#8fc19d);margin-top:4px}
 @media(max-width:560px){.lanc{flex-wrap:wrap}.lanc>div:first-child{flex:1 1 100%}.lanc>div:last-child{flex:1 1 100%;justify-content:space-between}}
 .barra{display:grid;grid-template-columns:110px 1fr auto;gap:10px;align-items:center;font-size:14px;margin:8px 0}
 .barra i{display:block;height:8px;border-radius:4px;background:var(--bronze)}
@@ -400,6 +416,10 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
   <p class="lead">Registre o que recebeu de cada cliente, o que gastou nas obras e a parte que o dono retira. O app mostra o lucro e quanto ainda falta receber.</p>
   <div class="calh" style="margin-top:6px"><h3 id="finTit"></h3><div class="row"><button id="finPrev" aria-label="Mês anterior"><svg><use href="#i-chev-l"/></svg></button><button id="finHoje" class="sm" style="padding:0 12px;min-width:0">Este mês</button><button id="finNext" aria-label="Próximo mês"><svg><use href="#i-chev-r"/></svg></button></div></div>
   <div class="kpis" id="finKpis"></div>
+  <div class="sect">Resumo dos últimos 6 meses</div>
+  <div class="chart" id="finChart"></div>
+  <div class="sect">Para onde foi o dinheiro do mês</div>
+  <table class="resumo" id="finResumo"></table>
   <div class="row" style="max-width:820px;margin-top:10px;flex-wrap:wrap"><button class="pri" id="finEnt" data-w><svg><use href="#i-plus"/></svg>Registrar recebimento</button><button id="finSai" data-w><svg><use href="#i-plus"/></svg>Registrar gasto</button><button id="finRet" data-w><svg><use href="#i-plus"/></svg><span id="finRetTxt">Registrar retirada</span></button></div>
   <div class="layout">
    <div>
@@ -513,6 +533,19 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
  <div id="lFormaW"><label for="lForma">Forma de pagamento</label><select id="lForma"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Transferência</option><option>Boleto</option><option>Outro</option></select></div>
  <div><label for="lDesc">Descrição (opcional)</label><input id="lDesc" placeholder="Ex.: Entrada de 50%"></div>
  <div class="row"><button class="pri">Salvar</button><button type="button" class="dang" id="lDel">Excluir</button></div>
+</form></dialog>
+
+<dialog id="nfDlg"><form method="dialog" id="fNf">
+ <div class="dhead"><h3>Emitir nota fiscal</h3><button type="button" class="x" data-close aria-label="Fechar"><svg><use href="#i-x"/></svg></button></div>
+ <p class="note" style="margin:0">A nota de serviço (NFS-e) sai pelo Emissor Nacional do gov.br, com a conta gov.br ligada ao CNPJ. Copie os dados abaixo e cole no emissor.</p>
+ <div id="nfCampos" class="list" style="gap:8px"></div>
+ <div class="row" style="flex-wrap:wrap"><button type="button" id="nfCopiaTudo">Copiar tudo</button><a class="pri btnlink" id="nfAbrir" href="https://www.nfse.gov.br/EmissorNacional" target="_blank" rel="noopener">Abrir emissor de nota</a></div>
+ <div class="sect" style="margin-top:4px">Depois de emitir</div>
+ <div class="f2">
+  <div><label for="nfNum">Número da nota</label><input id="nfNum" inputmode="numeric" autocomplete="off"></div>
+  <div><label for="nfData">Data de emissão</label><input id="nfData" type="date"></div>
+ </div>
+ <div class="row"><button class="pri">Marcar nota como emitida</button></div>
 </form></dialog>
 
 <dialog id="funDlg"><form method="dialog" id="fFun">
@@ -838,8 +871,8 @@ function renderPedidos(){
   return `<article class="card"><div class="oc">
   <div><span class="n">${esc(o.num||'')}</span><h3 style="margin-top:6px">${esc(o.cli||'Cliente sem nome')}</h3><span class="meta">${esc(new Date(o.criado).toLocaleDateString('pt-BR'))} · ${n} ${n===1?'serviço':'serviços'}${o.end?' · '+esc(o.end):''}${o.tel?' · '+waLink(o.tel):''}</span>
   ${ag.length?`<div class="meta" style="margin-top:4px">Agenda: ${ag.map(a=>esc(brDate(a.data))+(a.feito?' (feito)':'')).join(', ')}</div>`:''}</div>
-  <div style="text-align:right"><b class="v">${brl(o.total)}</b>${FECHADO(st)?pagoHtml(o):''}<div style="margin-top:8px"><span class="badge st-${st}">${ST[st]}</span></div></div>
-  <div class="acts2"><button class="sm" data-op="${esc(o.id)}">Abrir</button>${acts}${S.canWrite&&FECHADO(st)&&recebido(o)<num(o.total)-0.005?`<button class="sm" data-rc="${esc(o.id)}">Registrar pagamento</button>`:''}</div></div></article>`}).join('');
+  <div style="text-align:right"><b class="v">${brl(o.total)}</b>${FECHADO(st)?pagoHtml(o):''}${o.nf?.num?`<div class="nfok">NF ${esc(o.nf.num)}</div>`:''}<div style="margin-top:8px"><span class="badge st-${st}">${ST[st]}</span></div></div>
+  <div class="acts2"><button class="sm" data-op="${esc(o.id)}">Abrir</button>${acts}${S.canWrite&&FECHADO(st)&&recebido(o)<num(o.total)-0.005?`<button class="sm" data-rc="${esc(o.id)}">Registrar pagamento</button>`:''}${S.canWrite&&FECHADO(st)?`<button class="sm" data-nf="${esc(o.id)}">${o.nf?.num?'Nota emitida':'Emitir nota'}</button>`:''}</div></div></article>`}).join('');
 }
 $('#pTabs').addEventListener('click',e=>{const b=e.target.closest('[data-pt]');if(!b)return;S.ptab=b.dataset.pt;S.open='';renderPedidos()});
 $('#pBusca').addEventListener('input',renderPedidos);
@@ -853,6 +886,7 @@ $('#pLista').addEventListener('click',async e=>{const t=e.target.closest('button
  if(d.dl)twoStep(t,'Confirmar',async()=>{try{await del('orcamentos',d.dl);toast('Pedido apagado')}catch(err){fail(err)}});
  if(d.ag)openEv(null,{orcId:d.ag});
  if(d.rc)openLanc(null,{tipo:'entrada',orcId:d.rc});
+ if(d.nf)openNf(find('orcamentos',d.nf));
  if(d.ch){S.open=S.open===d.ch?'':d.ch;renderPedidos()}
  if(d.ce)openCli(find('clientes',d.ce));
  if(d.cn){const c=find('clientes',d.cn);draft=blank();fillDraftForm();pickCli(c);go('orcamento')}
@@ -948,10 +982,39 @@ function renderFin(){
   const det=[brDate(l.data),l.tipo!=='saida'?l.forma:'',f?f.nome:'',l.tipo==='saida'&&o?o.cli:'',o?o.num:'',l.desc].filter(Boolean).map(esc).join(' · ');
   return `<div class="lanc"><div><b style="font:500 16px var(--head)">${esc(tit)}</b><span class="meta">${det}</span></div><div style="display:flex;align-items:center;gap:10px"><b class="${l.tipo==='entrada'?'in':l.tipo==='retirada'?'ret':'out'}">${l.tipo==='entrada'?'+':'−'} ${brl(l.valor)}</b>${S.canWrite?`<button class="sm ghost" data-le="${esc(l.id)}">Editar</button>`:''}</div></div>`}).join(''):'<div class="empty">Nenhum lançamento neste mês.</div>';
  $('#finReceber').innerHTML=abertos.length?abertos.map(({o,f})=>`<div class="card" style="padding:14px 16px;gap:6px"><span class="n cat">${esc(o.num||'')} · ${ST[orcSt(o)]}</span><b style="font:500 17px var(--head)">${esc(o.cli||'Cliente')}</b><span class="meta">Total ${brl(o.total)} · Recebido ${brl(recebido(o))}</span><span class="meta" style="color:var(--ink)">Falta <b>${brl(f)}</b></span>${S.canWrite?`<div class="row"><button class="sm pri" data-rc="${esc(o.id)}" style="flex:0 0 auto">Registrar pagamento</button></div>`:''}</div>`).join(''):'<div class="empty">Nada a receber dos pedidos aprovados.</div>';
+ renderChart();
+ const g=grupos(L),tot=g.ent||0,pc=v=>tot?`<span class="pc">${Math.round(v/tot*100)}%</span>`:'';
+ $('#finResumo').innerHTML=`<tr><td>Entrou no mês</td><td>${brl(g.ent)}</td></tr>`+GR.map(([k,n,c])=>`<tr><td><i style="background:var(${c})"></i>${n}</td><td>${brl(g[k])}${pc(g[k])}</td></tr>`).join('')+`<tr class="tot"><td>Sobrou no caixa</td><td>${brl(g.ent-g.mat-g.mo-g.out-g.ret)}</td></tr>`;
  const bc={};L.filter(l=>l.tipo==='saida').forEach(l=>{const k=l.cat||'Outros';bc[k]=(bc[k]||0)+num(l.valor)});
  const ks=Object.entries(bc).sort((a,b)=>b[1]-a[1]),mx=ks.length?ks[0][1]:0;
  $('#finCats').innerHTML=ks.length?ks.map(([k,v])=>`<div class="barra"><span>${esc(k)}</span><div class="tr"><i style="width:${mx?v/mx*100:0}%"></i></div><b style="font-weight:600">${brl(v)}</b></div>`).join(''):'<div class="empty">Nenhum gasto neste mês.</div>';
 }
+const GR=[['mat','Produtos e material','--c-mat'],['mo','Mão de obra','--c-mo'],['out','Outros gastos','--c-out'],['ret','Lucro retirado','--c-ret']];
+function grupos(L){const g={ent:0,mat:0,mo:0,out:0,ret:0};L.forEach(l=>{const v=num(l.valor);if(l.tipo==='entrada')g.ent+=v;else if(l.tipo==='retirada')g.ret+=v;else if(l.cat==='Material')g.mat+=v;else if(l.cat==='Funcionários')g.mo+=v;else g.out+=v});return g}
+const compact=v=>v>=1e6?'R$ '+(+(v/1e6).toFixed(1)).toLocaleString('pt-BR')+' mi':v>=1e3?'R$ '+(+(v/1e3).toFixed(1)).toLocaleString('pt-BR')+' mil':'R$ '+Math.round(v);
+function renderChart(){
+ const [Y,M]=S.finM,ms=[];for(let i=5;i>=0;i--){let y=Y,m=M-i;while(m<0){m+=12;y--}ms.push([y,m])}
+ const D=ms.map(([y,m])=>{const pre=y+'-'+pad(m+1);return{y,m,g:grupos(S.c.lancamentos.filter(l=>(l.data||'').startsWith(pre)))}});
+ const mx=Math.max(1,...D.map(d=>Math.max(d.g.ent,d.g.mat+d.g.mo+d.g.out+d.g.ret)));
+ const step=[1,2,2.5,5,10].map(k=>k*10**Math.floor(Math.log10(mx/3))).find(k=>k*3>=mx)||mx/3,top=step*3;
+ const W=Math.max(280,($('#finChart').clientWidth||672)-34),H=W<500?200:240,l=58,r=8,t=8,b=28,pw=W-l-r,ph=H-t-b,gw=pw/6,bw=Math.min(22,gw*0.26),gap=4,yv=v=>t+ph-(v/top)*ph;
+ const bar=(x,y0,y1,c,round)=>{const h=y0-y1;if(h<=0.5)return'';const rr=round?Math.min(4,h):0;return `<path d="M${x},${y0}V${y1+rr}${rr?`Q${x},${y1} ${x+rr},${y1}H${x+bw-rr}Q${x+bw},${y1} ${x+bw},${y1+rr}`:`H${x+bw}`}V${y0}Z" fill="var(${c})"/>`};
+ let svg='';for(let i=0;i<=3;i++){const v=step*i,y=yv(v);svg+=`<line class="gl" x1="${l}" x2="${W-r}" y1="${y}" y2="${y}"/><text class="ax" x="${l-8}" y="${y+4}" text-anchor="end">${i?compact(v):'0'}</text>`}
+ D.forEach((d,i)=>{const cx=l+gw*i+gw/2,x1=cx-bw-gap/2,x2=cx+gap/2,g=d.g;
+  svg+=`<rect class="hit${i===5?' on':''}" data-i="${i}" x="${l+gw*i+2}" y="${t}" width="${gw-4}" height="${ph}" rx="4"/>`;
+  svg+=bar(x1,yv(0),yv(g.ent),'--c-in',true);
+  let base=0;const segs=GR.filter(([k])=>g[k]>0);segs.forEach(([k,,c],j)=>{const y0=yv(base)-(j?1:0),y1=yv(base+g[k])+(j<segs.length-1?1:0);svg+=bar(x2,y0,y1,c,j===segs.length-1);base+=g[k]});
+  svg+=`<text class="ax" x="${cx}" y="${H-8}" text-anchor="middle" style="${i===5?'fill:var(--ink);font-weight:600':''}">${MES[d.m].slice(0,3)}</text>`});
+ $('#finChart').innerHTML=`<div class="legend"><span><i style="background:var(--c-in)"></i>Entrou</span>${GR.map(([,n,c])=>`<span><i style="background:var(${c})"></i>${n}</span>`).join('')}</div><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Entradas e saídas dos últimos 6 meses">${svg}</svg><div class="tip" hidden></div>`;
+ const tip=$('#finChart .tip'),box=$('#finChart');
+ const show=(el,ev)=>{const d=D[+el.dataset.i],g=d.g,sai=g.mat+g.mo+g.out+g.ret;
+  tip.innerHTML=`<b>${MES[d.m][0].toUpperCase()+MES[d.m].slice(1)} ${d.y}</b><div><span><i style="background:var(--c-in)"></i>Entrou</span><span>${brl(g.ent)}</span></div>${GR.map(([k,n,c])=>`<div><span><i style="background:var(${c})"></i>${n}</span><span>${brl(g[k])}</span></div>`).join('')}<div style="border-top:1px solid var(--line);margin-top:4px;padding-top:4px"><span>Sobrou</span><b style="font:600 13px Manrope,sans-serif;margin:0">${brl(g.ent-sai)}</b></div>`;
+  tip.hidden=false;const br=box.getBoundingClientRect(),er=el.getBoundingClientRect();let x=er.left-br.left+er.width/2-tip.offsetWidth/2;x=Math.max(4,Math.min(x,br.width-tip.offsetWidth-4));tip.style.left=x+'px';tip.style.top=Math.max(4,er.top-br.top+8)+'px'};
+ box.querySelectorAll('.hit').forEach(h=>{h.addEventListener('mouseenter',e=>show(h,e));h.addEventListener('mouseleave',()=>tip.hidden=true);
+  h.addEventListener('click',()=>{const d=D[+h.dataset.i];S.finM=[d.y,d.m];renderFin()})});
+}
+let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if(location.hash==='#financeiro'&&S.finM)renderChart()},150)});
+addEventListener('hashchange',()=>{if(location.hash==='#financeiro'&&S.finM)setTimeout(renderChart,0)});
 $('#finPrev').onclick=()=>{let [y,m]=S.finM;m--;if(m<0){m=11;y--}S.finM=[y,m];renderFin()};
 $('#finNext').onclick=()=>{let [y,m]=S.finM;m++;if(m>11){m=0;y++}S.finM=[y,m];renderFin()};
 $('#finHoje').onclick=()=>{S.finM=null;renderFin()};
@@ -990,6 +1053,21 @@ $('#finRet').onclick=()=>openLanc(null,{tipo:'retirada'});
 $('#v-financeiro').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(d.le)openLanc(find('lancamentos',d.le));
  if(d.rc)openLanc(null,{tipo:'entrada',orcId:d.rc})});
+
+/* ---------- nota fiscal ---------- */
+let nfOrc=null,nfTxt=[];
+async function copiar(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copiado')}catch(_){toast('Não deu para copiar. Selecione e copie.')}a.remove()}}
+function openNf(o){if(!o)return;nfOrc=o;const c=find('clientes',o.clienteId)||{};
+ const cpf=o.cpf||c.cpf||'',end=o.end||c.end||'';
+ const serv=(o.itens||[]).map(i=>`${i.nome} - ${fq(i.qtd)} ${num(i.qtd)===1?unName(i.un):i.un==='un'?'unidades':i.un==='diária'?'diárias':i.un==='serviço'?'serviços':i.un} x ${brl(i.preco)} = ${brl(num(i.qtd)*num(i.preco))}`).join('\n');
+ const desc=`Prestação de serviços de ${(o.itens||[]).map(i=>i.nome.toLowerCase()).join(', ')||'obra'}, conforme orçamento ${o.num||''}${end?', no endereço '+end:''}.\n${serv}${num(o.desc)?`\nDesconto de ${fq(o.desc)}%`:''}\nMateriais por conta do cliente.`;
+ nfTxt=[['Tomador (cliente)',o.cli||c.nome||''],['CPF do cliente',cpf?fmtCpf(cpf):''],['Endereço da obra',end],['Valor do serviço',num(o.total).toFixed(2).replace('.',',')],['Descrição do serviço',desc],['Prestador',`${emp()} · CNPJ ${fmtCnpj(cnpjDe(S.perfil))}`]].filter(x=>x[1]);
+ $('#nfCampos').innerHTML=nfTxt.map(([k,v],i)=>`<div class="cp"><div><span>${esc(k)}</span>${esc(v)}</div><button type="button" class="sm" data-cp="${i}">Copiar</button></div>`).join('');
+ $('#nfNum').value=o.nf?.num||'';$('#nfData').value=o.nf?.data||ymd(new Date());$('#nfDlg').showModal();$('#nfDlg').scrollTop=0}
+$('#nfCampos').addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(b)copiar(nfTxt[+b.dataset.cp][1])});
+$('#nfCopiaTudo').onclick=()=>copiar(nfTxt.map(([k,v])=>k+': '+v).join('\n\n'));
+$('#fNf').addEventListener('submit',async e=>{e.preventDefault();if(!nfOrc)return;const n=$('#nfNum').value.trim();
+ $('#nfDlg').close();try{await put('orcamentos',{...nfOrc,nf:n?{num:n,data:$('#nfData').value}:null});toast(n?'Nota registrada no pedido':'Número da nota removido')}catch(err){fail(err)}});
 
 /* ---------- perfil ---------- */
 $('#pCnpj').addEventListener('input',e=>{e.target.value=fmtCnpj(e.target.value)});
