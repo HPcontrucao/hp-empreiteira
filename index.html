@@ -115,9 +115,10 @@ button svg,.btn svg{width:18px;height:18px;flex:none}
 .x{background:none;border:0;color:var(--mut);min-width:40px;min-height:40px;padding:0}
 .x:hover{color:var(--ink)}
 .adder{display:flex;gap:10px;flex-wrap:wrap}
-.mat{display:grid;grid-template-columns:minmax(0,1fr) 92px 110px 170px 40px;gap:8px;align-items:center}
+.mat{display:grid;grid-template-columns:minmax(0,1fr) 92px 110px 130px 170px 40px;gap:8px;align-items:center}
 .mat [data-mi]{font-size:14.5px}
-@media(max-width:520px){.mat{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:10px}.mat [data-mn],.mat [data-mi]{grid-column:1/-1}.mat [data-mi]{order:5}}
+.mpw{display:flex;flex-direction:column;gap:2px;margin:0}.mpw span{font-size:11.5px;color:var(--mut);line-height:1.2}
+@media(max-width:520px){.mat{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:10px}.mat [data-mn],.mat [data-mi],.mat .mpw{grid-column:1/-1}.mat [data-mi]{order:5}.mat .mpw{order:6}.mpw span{font-size:13px}}
 .adder select{flex:1 1 220px}
 
 .picker{position:relative}
@@ -342,7 +343,7 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
     <div id="itens"></div>
     <div class="adder"><select id="addSel" aria-label="Escolher serviço"></select><button id="addBtn"><svg><use href="#i-plus"/></svg>Adicionar</button></div>
     <div class="sect">Materiais</div>
-    <p class="note">Em cada material, escolha quem compra: o cliente ou o próprio Hércules (incluso no valor do serviço). A lista não soma no total do orçamento.</p>
+    <p class="note">Escolha quem compra os materiais. Os do cliente não entram no valor. Nos inclusos no serviço você pode colocar o preço, e ele soma no total do orçamento.</p>
     <label style="margin-top:2px">Quem compra os materiais deste orçamento?</label>
     <div class="seg" id="matQuem" role="group" aria-label="Quem compra os materiais" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:12px"><button type="button" data-mq2="c">Cliente compra</button><button type="button" data-mq2="i">Incluso no serviço</button><button type="button" data-mq2="m">Cada um</button></div>
     <div id="mats" class="list" style="gap:8px"></div>
@@ -361,6 +362,7 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
      <div class="l"><span>Serviços</span><span id="tServ">R$ 0,00</span></div>
      <div class="l"><span>Prazo de execução</span><span id="tPrazo">A definir</span></div>
      <div class="l"><span>Materiais</span><span id="tMat">Por conta do cliente</span></div>
+     <div class="l" id="tMatVW" hidden><span>Materiais inclusos</span><span id="tMatV">R$ 0,00</span></div>
      <div class="l"><span id="tDescL">Desconto</span><span id="tDesc">R$ 0,00</span></div>
      <div class="big"><span>Total do orçamento</span><b id="tTot">R$ 0,00</b></div>
     </div>
@@ -619,6 +621,9 @@ let db=null,draft=loadDraft();
 /* ---------- armazenamento ---------- */
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+const PLU={saco:'sacos',lata:'latas',barra:'barras','peça':'peças',rolo:'rolos',caixa:'caixas',milheiro:'milheiros'};
+const matQ=m=>{const u=m.un||'un';return m.qtd?`${fq(m.qtd)} ${num(m.qtd)>1&&PLU[u]?PLU[u]:u}`:''};
+const matInc=d=>(d.mats||[]).filter(m=>m.nome&&m.inc).reduce((t,m)=>t+num(m.qtd)*num(m.preco),0);
 function matResumo(ms){ms=(ms||[]).filter(m=>m.nome);const i=ms.filter(m=>m.inc).length,c=ms.length-i;return [c&&`${c} por conta do cliente`,i&&`${i} ${i===1?'incluso':'inclusos'} no serviço`].filter(Boolean).join(' · ')}
 function blank(){return{clienteId:'',cli:'',cpf:'',tel:'',end:'',itens:[],mats:[],prazo:'',prazoU:'dias úteis',extra:'',desc:'',obs:'',id:null,num:''}}
 function loadDraft(){return Object.assign(blank(),lsGet('ped_draft',{}))}
@@ -751,9 +756,9 @@ function renderItens(){
  </div>`).join('');
  calc();
 }
-function totals(d=draft){const serv=(d.itens||[]).reduce((t,it)=>t+num(it.qtd)*num(it.preco),0);const extra=0,dp=Math.min(100,Math.max(0,num(d.desc)));const desc=(serv+extra)*dp/100;return{serv,extra,dp,desc,tot:serv+extra-desc}}
+function totals(d=draft){const serv=(d.itens||[]).reduce((t,it)=>t+num(it.qtd)*num(it.preco),0);const extra=matInc(d),dp=Math.min(100,Math.max(0,num(d.desc)));const desc=(serv+extra)*dp/100;return{serv,extra,dp,desc,tot:serv+extra-desc}}
 function calc(){const t=totals();
- $('#tServ').textContent=brl(t.serv);$('#tPrazo').textContent=prazoTxt(draft)||'A definir';$('#tMat').textContent=matResumo(draft.mats)||'Nenhum na lista';
+ $('#tServ').textContent=brl(t.serv);$('#tPrazo').textContent=prazoTxt(draft)||'A definir';$('#tMat').textContent=matResumo(draft.mats)||'Nenhum na lista';$('#tMatVW').hidden=!t.extra;$('#tMatV').textContent=brl(t.extra);
  $('#tDescL').textContent=t.dp?`Desconto (${fq(t.dp)}%)`:'Desconto';$('#tDesc').textContent=(t.desc?'− ':'')+brl(t.desc);$('#tTot').textContent=brl(t.tot);
  $('#oTit').textContent=draft.id&&draft.num?'Orçamento '+draft.num:'Novo orçamento';keepDraft()}
 function fillDraftForm(){$('#oEnd').value=draft.end;$('#oPrazo').value=draft.prazo||'';$('#oPrazoU').value=draft.prazoU||'dias úteis';renderMats();$('#oDesc').value=draft.desc;$('#oObs').value=draft.obs;renderCliSel();renderItens()}
@@ -785,15 +790,15 @@ const MSUG=['Cimento (saco 50 kg)','Areia média','Areia fina','Brita 1','Cal hi
 function renderMats(){
  if(!draft.mats)draft.mats=[];
  $('#matSug').innerHTML=MSUG.map(m=>`<option value="${esc(m)}">`).join('');
- $('#mats').innerHTML=draft.mats.length?draft.mats.map((m,i)=>`<div class="mat"><input data-mn="${i}" list="matSug" value="${esc(m.nome)}" placeholder="Material" aria-label="Material"><input data-mq="${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(m.qtd)}" placeholder="Qtd." aria-label="Quantidade"><select data-mu="${i}" aria-label="Unidade">${MUN.map(u=>`<option ${u===(m.un||'un')?'selected':''}>${u}</option>`).join('')}</select><select data-mi="${i}" aria-label="Quem compra"><option value="" ${m.inc?'':'selected'}>Cliente compra</option><option value="1" ${m.inc?'selected':''}>Incluso no serviço</option></select><button class="x" data-mr="${i}" aria-label="Remover material"><svg><use href="#i-x"/></svg></button></div>`).join(''):'<div class="empty" style="padding:18px">Nenhum material na lista.</div>';
+ $('#mats').innerHTML=draft.mats.length?draft.mats.map((m,i)=>`<div class="mat"><input data-mn="${i}" list="matSug" value="${esc(m.nome)}" placeholder="Material" aria-label="Material"><input data-mq="${i}" type="number" inputmode="decimal" min="0" step="0.01" value="${esc(m.qtd)}" placeholder="Qtd." aria-label="Quantidade"><select data-mu="${i}" aria-label="Unidade">${MUN.map(u=>`<option ${u===(m.un||'un')?'selected':''}>${u}</option>`).join('')}</select><label class="mpw" ${m.inc?'':'hidden'}><span>Preço por ${esc(m.un||'un')} (R$)</span><input data-mp="${i}" inputmode="decimal" placeholder="0,00" value="${m.preco?String(m.preco).replace('.',','):''}"></label><select data-mi="${i}" aria-label="Quem compra"><option value="" ${m.inc?'':'selected'}>Cliente compra</option><option value="1" ${m.inc?'selected':''}>Incluso no serviço</option></select><button class="x" data-mr="${i}" aria-label="Remover material"><svg><use href="#i-x"/></svg></button></div>`).join(''):'<div class="empty" style="padding:18px">Nenhum material na lista.</div>';
  matQuemSync();
 }
 function matQuemSync(){const ms=(draft.mats||[]);const n=ms.filter(m=>m.nome||m.qtd);const k=draft.matPad==='m'?'m':n.length&&n.every(m=>m.inc)?'i':n.length&&!n.every(m=>!m.inc)?'m':(draft.matPad||'c');
  document.querySelectorAll('#matQuem [data-mq2]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mq2===k));document.querySelectorAll('#mats [data-mi]').forEach(x=>x.hidden=k!=='m');}
-$('#matQuem').addEventListener('click',e=>{const b=e.target.closest('[data-mq2]');if(!b)return;const k=b.dataset.mq2;draft.matPad=k;if(k!=='m')(draft.mats||[]).forEach(m=>m.inc=k==='i');keepDraft();matQuemSync();calc()});
+$('#matQuem').addEventListener('click',e=>{const b=e.target.closest('[data-mq2]');if(!b)return;const k=b.dataset.mq2;draft.matPad=k;if(k!=='m')(draft.mats||[]).forEach(m=>m.inc=k==='i');keepDraft();renderMats();calc()});
 $('#matAdd').onclick=()=>{draft.mats=draft.mats||[];const ult=draft.mats[draft.mats.length-1];draft.mats.push({nome:'',qtd:'',un:'un',inc:draft.matPad==='i'||(draft.matPad==='m'&&!!ult?.inc)});renderMats();calc();const l=$('#mats').querySelectorAll('[data-mn]');l[l.length-1]?.focus()};
-$('#mats').addEventListener('input',e=>{const d=e.target.dataset;const i=d.mn??d.mq??d.mu;if(i==null)return;const m=draft.mats[+i];if(d.mn!=null)m.nome=e.target.value;if(d.mq!=null)m.qtd=e.target.value;if(d.mu!=null)m.un=e.target.value;calc()});
-$('#mats').addEventListener('change',e=>{const d=e.target.dataset;if(d.mu!=null){draft.mats[+d.mu].un=e.target.value;calc()}if(d.mi!=null){draft.mats[+d.mi].inc=!!e.target.value;keepDraft();calc()}});
+$('#mats').addEventListener('input',e=>{const d=e.target.dataset;const i=d.mn??d.mq??d.mu??d.mp;if(i==null)return;const m=draft.mats[+i];if(d.mp!=null){const v=e.target.value.trim();m.preco=v.includes(',')?num(v.replace(/\./g,'').replace(',','.')):num(v)}if(d.mn!=null)m.nome=e.target.value;if(d.mq!=null)m.qtd=e.target.value;if(d.mu!=null)m.un=e.target.value;calc()});
+$('#mats').addEventListener('change',e=>{const d=e.target.dataset;if(d.mu!=null){draft.mats[+d.mu].un=e.target.value;if(draft.mats[+d.mu].inc)renderMats();calc()}if(d.mi!=null){draft.mats[+d.mi].inc=!!e.target.value;keepDraft();renderMats();calc()}});
 $('#mats').addEventListener('click',e=>{const b=e.target.closest('[data-mr]');if(!b)return;draft.mats.splice(+b.dataset.mr,1);renderMats();calc()});
 
 /* ---------- imagem do orçamento ---------- */
@@ -823,15 +828,20 @@ async function pedidoCanvas(){
  draft.itens.forEach(it=>{F(600,20);const ls=wrap(it.nome,W-2*P-260);ls.forEach((s,j)=>T(s,P,y+34+j*28));
   F(400,17);T(`${fq(it.qtd)} ${unName(it.un)} × ${brl(it.preco)}`,P,y+34+ls.length*28+2,M);
   F(500,24,'h');T(brl(num(it.qtd)*num(it.preco)),W-P,y+34,C,'right');if(it.desc){F(400,15);const dl=wrap(it.desc,W-2*P-260);dl.forEach((s,j)=>T(s,P,y+34+ls.length*28+30+j*22,'#8a857d'));y+=dl.length*22+8}y+=34+ls.length*28+26;line(y)});
- y+=28;const sum=[['Serviços',brl(t.serv)]];if(t.desc)sum.push([`Desconto (${fq(t.dp)}%)`,'− '+brl(t.desc)]);
+ const mi=(draft.mats||[]).filter(m=>m.nome&&m.inc);
+ if(mi.length){y+=40;F(500,16,'h');sp(4);T('MATERIAIS INCLUSOS NO SERVIÇO',P,y,B);sp(0);y+=22;F(600,15);T('Material',P,y+24,M);T(t.extra?'Total':'Quantidade',W-P,y+24,M,'right');y+=40;line(y,C,1.5);y+=8;
+  mi.forEach(m=>{F(600,19);const ls=wrap(m.nome,W-2*P-260);ls.forEach((s2,j)=>T(s2,P,y+32+j*27));const pr=num(m.preco);
+   if(pr){F(400,17);T(`${matQ(m)} × ${brl(pr)}`,P,y+32+ls.length*27+2,M);F(500,22,'h');T(brl(num(m.qtd)*pr),W-P,y+32,C,'right');y+=32+ls.length*27+24}
+   else{F(600,18);T(matQ(m),W-P,y+32,C,'right');y+=32+(ls.length-1)*27+18}line(y)})}
+ y+=28;const sum=[['Serviços',brl(t.serv)]];if(t.extra)sum.push(['Materiais inclusos',brl(t.extra)]);if(t.desc)sum.push([`Desconto (${fq(t.dp)}%)`,'− '+brl(t.desc)]);
  F(400,18);sum.forEach(([a,b])=>{T(a,W-P-420,y+8,M);T(b,W-P,y+8,C,'right');y+=34});y+=14;
  x.fillStyle='#232527';x.beginPath();x.roundRect?x.roundRect(P,y,W-2*P,132,12):x.rect(P,y,W-2*P,132);x.fill();
  F(500,15,'h');sp(4);T('TOTAL DO ORÇAMENTO',P+36,y+72,'#d8c2a0');sp(0);F(500,56,'h');T(brl(t.tot),W-P-36,y+90,'#d8c2a0','right');y+=180;
  const blk=(tit,txt)=>{if(!txt)return;F(500,15,'h');sp(4);T(tit,P,y,B);sp(0);y+=34;F(400,18);wrap(txt,W-2*P).forEach(s=>{T(s,P,y,'#45423e');y+=28});y+=24};
  const ms=(draft.mats||[]).filter(m=>m.nome);
  const matBloco=(lst,sub)=>{if(!lst.length)return;F(500,15,'h');sp(4);T('MATERIAIS',P,y,B);sp(0);F(400,15);T(sub,W-P,y,M,'right');y+=20;
-  lst.forEach(m=>{F(400,18);const PL={saco:'sacos',lata:'latas',barra:'barras','peça':'peças',rolo:'rolos',caixa:'caixas',milheiro:'milheiros'};const u=m.un||'un';const q=m.qtd?`${fq(m.qtd)} ${num(m.qtd)>1&&PL[u]?PL[u]:u}`:'';const ls=wrap(m.nome,W-2*P-200);ls.forEach((s,j)=>T(s,P,y+30+j*26,C));F(600,18);T(q,W-P,y+30,C,'right');y+=30+(ls.length-1)*26+16;line(y)});y+=44};
- matBloco(ms.filter(m=>m.inc),'inclusos no serviço');matBloco(ms.filter(m=>!m.inc),'por conta do cliente');
+  lst.forEach(m=>{F(400,18);const q=matQ(m);const ls=wrap(m.nome,W-2*P-200);ls.forEach((s,j)=>T(s,P,y+30+j*26,C));F(600,18);T(q,W-P,y+30,C,'right');y+=30+(ls.length-1)*26+16;line(y)});y+=44};
+ matBloco(ms.filter(m=>!m.inc),'por conta do cliente');
  blk('OBSERVAÇÕES',draft.obs);blk('CONDIÇÕES',p.cond??COND);
  y+=16;line(y);y+=40;F(400,15);T([emp(),'CNPJ '+fmtCnpj(cnpjDe(p)),p.tel].filter(Boolean).join('  ·  '),W/2,y,M,'center');y+=P-16;
  const out=document.createElement('canvas');out.width=W;out.height=Math.ceil(y);out.getContext('2d').drawImage(cv,0,0);return out;
@@ -1069,7 +1079,7 @@ async function copiar(t){try{await navigator.clipboard.writeText(t);toast('Copia
 function openNf(o){if(!o)return;nfOrc=o;const c=find('clientes',o.clienteId)||{};
  const cpf=o.cpf||c.cpf||'',end=o.end||c.end||'';
  const serv=(o.itens||[]).map(i=>`${i.nome} - ${fq(i.qtd)} ${num(i.qtd)===1?unName(i.un):i.un==='un'?'unidades':i.un==='diária'?'diárias':i.un==='serviço'?'serviços':i.un} x ${brl(i.preco)} = ${brl(num(i.qtd)*num(i.preco))}`).join('\n');
- const desc=`Prestação de serviços de ${(o.itens||[]).map(i=>i.nome.toLowerCase()).join(', ')||'obra'}, conforme orçamento ${o.num||''}${end?', no endereço '+end:''}.\n${serv}${num(o.desc)?`\nDesconto de ${fq(o.desc)}%`:''}${(()=>{const mi=(o.mats||[]).filter(m=>m.nome&&m.inc),mc=(o.mats||[]).filter(m=>m.nome&&!m.inc);return (mi.length?`\nMateriais inclusos no serviço: ${mi.map(m=>m.nome).join(', ')}.`:'')+(mc.length?`\nMateriais por conta do cliente: ${mc.map(m=>m.nome).join(', ')}.`:'')})()}`;
+ const desc=`Prestação de serviços de ${(o.itens||[]).map(i=>i.nome.toLowerCase()).join(', ')||'obra'}, conforme orçamento ${o.num||''}${end?', no endereço '+end:''}.\n${serv}${num(o.desc)?`\nDesconto de ${fq(o.desc)}%`:''}${(()=>{const mi=(o.mats||[]).filter(m=>m.nome&&m.inc),mc=(o.mats||[]).filter(m=>m.nome&&!m.inc);return (mi.length?`\nMateriais inclusos no serviço: ${mi.map(m=>m.nome+(num(m.preco)?` (${matQ(m)} x ${brl(m.preco)} = ${brl(num(m.qtd)*num(m.preco))})`:'')).join(', ')}.`:'')+(mc.length?`\nMateriais por conta do cliente: ${mc.map(m=>m.nome).join(', ')}.`:'')})()}`;
  nfTxt=[['Tomador (cliente)',o.cli||c.nome||''],['CPF do cliente',cpf?fmtCpf(cpf):''],['Endereço da obra',end],['Valor do serviço',num(o.total).toFixed(2).replace('.',',')],['Descrição do serviço',desc],['Prestador',`${emp()} · CNPJ ${fmtCnpj(cnpjDe(S.perfil))}`]].filter(x=>x[1]);
  $('#nfCampos').innerHTML=nfTxt.map(([k,v],i)=>`<div class="cp"><div><span>${esc(k)}</span>${esc(v)}</div><button type="button" class="sm" data-cp="${i}">Copiar</button></div>`).join('');
  $('#nfNum').value=o.nf?.num||'';$('#nfData').value=o.nf?.data||ymd(new Date());$('#nfDlg').showModal();$('#nfDlg').scrollTop=0}
