@@ -449,6 +449,7 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
   <p class="eyebrow">Instagram</p>
   <h2>Posts para aprovar</h2>
   <p class="lead">Veja cada arte com a data, o horário, a legenda e as hashtags. Marque Aprovado ou Não aprovado e diga o que gostaria de mudar.</p>
+  <div class="card" id="avBox" style="margin-bottom:18px;gap:8px"><b>Avisos no celular</b><p class="meta" id="avTxt" style="margin:0">O app avisa 1 hora antes e de novo 30 minutos antes de cada post.</p><div class="acts2" style="display:flex;gap:8px;flex-wrap:wrap"><button class="sm pri" type="button" id="avOn">Ativar avisos neste aparelho</button><button class="sm ghost" type="button" id="avTeste" hidden>Mandar um aviso de teste</button></div></div>
   <div class="chips" id="poTabs" role="group" aria-label="Filtrar posts"></div>
   <div id="poLista" class="list"><div class="empty">Carregando posts…</div></div>
  </section>
@@ -1203,6 +1204,26 @@ $('#poLista').addEventListener('click',async e=>{const b=e.target.closest('butto
  else if(d.pocp){const p=POSTS.find(x=>x.id===d.pocp);try{await navigator.clipboard.writeText(p.legenda+'\n\n'+p.hashtags);toast('Legenda copiada')}catch(_){toast('Não foi possível copiar.')}}
 });
 loadPosts();
+
+/* ---------- avisos (notificações) ---------- */
+const avKey=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return 'a'+h.toString(16)};
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const avPode=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&!!(window.HP_CONFIG||{}).vapid;
+async function avEstado(){const t=$('#avTxt'),on=$('#avOn'),te=$('#avTeste');
+ if(!avPode()){on.hidden=true;t.textContent=/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone?'No iPhone, os avisos só funcionam com o app instalado na tela inicial. Abra o app pelo ícone HP e volte aqui.':'Este navegador não recebe avisos. Use o app instalado no celular.';return}
+ if(Notification.permission==='denied'){t.textContent='Os avisos estão bloqueados para o app. Libere nas configurações de notificação do celular e volte aqui.';on.hidden=true;return}
+ const r=await navigator.serviceWorker.getRegistration();const sub=r&&await r.pushManager.getSubscription();
+ if(sub&&Notification.permission==='granted'){t.textContent='Avisos ligados neste aparelho: 1 hora antes e de novo 30 minutos antes de cada post.';on.textContent='Desligar avisos';on.classList.remove('pri');te.hidden=false}
+ else{t.textContent='O app avisa 1 hora antes e de novo 30 minutos antes de cada post. Ative em cada celular que deve receber.';on.textContent='Ativar avisos neste aparelho';on.classList.add('pri');te.hidden=true}}
+$('#avOn').onclick=async()=>{const b=$('#avOn');b.disabled=true;
+ try{const r=await navigator.serviceWorker.ready;let sub=await r.pushManager.getSubscription();
+  if(sub&&Notification.permission==='granted'){await sub.unsubscribe();if(S.mode==='db')await del('push',avKey(sub.endpoint)).catch(()=>{});toast('Avisos desligados');return}
+  const p=await Notification.requestPermission();if(p!=='granted'){toast('Sem permissão, o app não consegue avisar.');return}
+  sub=sub||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u((window.HP_CONFIG||{}).vapid)});
+  await put('push',{id:avKey(sub.endpoint),sub:JSON.parse(JSON.stringify(sub)),email:S.me||'',nome:meNome(),aparelho:navigator.userAgent.slice(0,140),em:new Date().toISOString()});
+  toast('Avisos ligados')}catch(e){console.error(e);toast('Não foi possível ligar os avisos.')}finally{b.disabled=false;avEstado()}};
+$('#avTeste').onclick=async()=>{const r=await navigator.serviceWorker.ready;r.showNotification('Post do feed às 19h · faltam 1h',{body:'Assim chega o aviso antes de cada post.',icon:'icon-192.png',tag:'teste',data:{url:'./#posts'}})};
+avEstado();
 
 /* ---------- navegação e início ---------- */
 function renderPerm(){document.querySelectorAll('[data-w]').forEach(b=>b.hidden=!S.canWrite);if(S.canWrite)$('#cliNovoP').hidden=S.ptab!=='clientes'}

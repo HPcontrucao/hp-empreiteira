@@ -1,0 +1,24 @@
+name: Avisos dos posts
+# Roda a cada 10 minutos e manda a notificação no celular antes do horário de cada post.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+concurrency: avisos
+jobs:
+  avisos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save web-push@3.6.7
+      - run: node avisos/enviar.mjs
+        env:
+          # minutos antes do horário do post; para mais de um aviso, separe por vírgula (ex.: 60,30)
+          ANTECEDENCIA_MIN: '60,30'
+          SUPABASE_URL: https://ijalctzczgcfbbcgaqmw.supabase.co
+          SUPABASE_SECRET: ${{ secrets.SUPABASE_SECRET }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
