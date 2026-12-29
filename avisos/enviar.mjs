@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import webpush from 'web-push';
 const VAPID_PUBLIC='BJQZfmyMWEmA9aXhiuBWVz-q-PDo6qP_JbeS7qovOwDSSZDW46wW9gXSyc2tQoCcreKef1hKR-OzfifV82JtdDo';
 const {SUPABASE_URL:URL_,SUPABASE_SECRET:KEY,VAPID_PRIVATE}=process.env;
-if(!KEY||!VAPID_PRIVATE){console.log('Faltam os segredos SUPABASE_SECRET e VAPID_PRIVATE no GitHub.');process.exit(1)}
+if(!KEY||!VAPID_PRIVATE){console.log('Faltam os segredos SUPABASE_SECRET e VAPID_PRIVATE no GitHub.');process.exit(0)}
 webpush.setVapidDetails('https://hpcontrucao.github.io/hp-empreiteira/',VAPID_PUBLIC,VAPID_PRIVATE);
 const H={apikey:KEY,'Content-Type':'application/json',...(KEY.startsWith('eyJ')?{Authorization:'Bearer '+KEY}:{})};
 const sb=async(path,opt={})=>{const r=await fetch(URL_+'/rest/v1/'+path,{...opt,headers:{...H,...(opt.headers||{})}});if(!r.ok)throw new Error(r.status+' '+await r.text());return r.status===204?null:r.json().catch(()=>null)};
