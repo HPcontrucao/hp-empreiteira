@@ -184,8 +184,36 @@ button svg,.btn svg{width:18px;height:18px;flex:none}
 .checks input{width:18px;height:18px;min-height:0;accent-color:var(--bronze)}
 
 nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--paper) 94%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom)}
-nav .wrap{display:grid;grid-template-columns:repeat(6,1fr);padding:0}
-@media(max-width:420px){nav a{font-size:10.5px!important;letter-spacing:-.01em}}
+nav .wrap{display:grid;grid-template-columns:repeat(7,1fr);padding:0}
+/* posts */
+.po{gap:14px}
+.po .poh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.po .poh .n{font:500 12px/1 var(--head);letter-spacing:.14em;color:var(--bronze);text-transform:uppercase}
+.po .poh h3{margin:6px 0 0}
+.pob{display:grid;gap:16px}
+.poimg{display:block;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--soft);justify-self:center;width:100%}
+.poimg img{display:block;width:100%;height:auto}
+.poimg.feed{aspect-ratio:4/5;max-width:420px}.poimg.story{aspect-ratio:9/16;max-width:250px}
+.poimg img{aspect-ratio:inherit;object-fit:cover}
+.pof{display:flex;flex-direction:column;gap:4px}
+.pof .eyebrow{margin:0;font-size:11px}
+.pof p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.pof .tags{color:var(--bronze);font-size:14px}
+.pores{border-radius:10px;padding:12px 14px;background:var(--soft);display:flex;flex-direction:column;gap:4px}
+.pores b{font-weight:600}
+.pores.st-alterar{background:transparent;border:1px solid var(--bronze)}
+.pores p{margin:0;white-space:pre-wrap}
+.potx textarea{min-height:90px}
+.po .acts2{display:flex;gap:8px;flex-wrap:wrap}
+.po a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.pores span b{font-weight:600}
+.badge.t-feed{background:var(--pri);color:var(--pri-ink)}
+.badge.st-alterar{background:transparent;border:1px solid var(--bronze);color:var(--bronze)}
+.badge.st-pend{background:transparent;border:1px solid var(--line);color:var(--mut)}
+@media(min-width:760px){.pob{grid-template-columns:280px minmax(0,1fr);align-items:start}.poimg{justify-self:stretch}.poimg.story{max-width:none;width:200px;justify-self:center}}
+
+@media(max-width:420px){nav a{font-size:10px!important;letter-spacing:-.02em;padding:10px 0!important;white-space:nowrap}nav a svg{width:20px;height:20px}}
+@media(max-width:380px){nav a{font-size:9.2px!important}}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 4px}
 @media(min-width:760px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .kpi.bz{background:var(--soft);border-color:var(--soft)}
@@ -265,6 +293,7 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
   <form id="fLogin">
    <div><label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="username" inputmode="email" required></div>
    <div><label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password" required minlength="6"></div>
+   <div id="lNomeW" hidden><label for="lNome">Seu nome</label><input id="lNome" autocomplete="name" placeholder="Como quer aparecer no app"></div>
    <div id="lSenha2W" hidden><label for="lSenha2">Repita a senha</label><input id="lSenha2" type="password" autocomplete="new-password" minlength="6"></div>
    <button class="pri" id="lBtn" type="submit">Entrar</button>
    <p class="msg" id="lMsg" role="alert"></p>
@@ -415,6 +444,15 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
   </div>
  </section>
 
+ <!-- POSTS -->
+ <section id="v-posts">
+  <p class="eyebrow">Instagram</p>
+  <h2>Posts para aprovar</h2>
+  <p class="lead">Veja cada arte com a data, o horário, a legenda e as hashtags. Marque Aprovado ou Não aprovado e diga o que gostaria de mudar.</p>
+  <div class="chips" id="poTabs" role="group" aria-label="Filtrar posts"></div>
+  <div id="poLista" class="list"><div class="empty">Carregando posts…</div></div>
+ </section>
+
  <section id="v-financeiro">
   <p class="eyebrow">Financeiro</p>
   <h2>Entradas e gastos</h2>
@@ -470,6 +508,7 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
   <div id="acLista"></div>
   <div class="sect">Conta</div>
   <p class="note" id="contaInfo">Conectado.</p>
+  <div class="row" style="max-width:520px;align-items:flex-end;margin-bottom:12px"><div style="flex:1"><label for="meNome">Seu nome (aparece nas aprovações dos posts)</label><input id="meNome" autocomplete="name"></div><button id="meNomeOk" type="button">Salvar nome</button></div>
   <div class="row" style="max-width:520px;flex-wrap:wrap"><button id="trocaSenha" type="button">Trocar minha senha</button><button id="sair" type="button">Sair da conta</button></div>
  </section>
 </div></main>
@@ -479,6 +518,7 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
  <a href="#orcamento" data-t="orcamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6M9 16h4"/></svg>Orçamento</a>
  <a href="#pedidos" data-t="pedidos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 8h18v12H3z M5 4h14v4 M9 12h6"/></svg>Pedidos</a>
  <a href="#agenda" data-t="agenda"><svg><use href="#i-cal"/></svg>Agenda</a>
+ <a href="#posts" data-t="posts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.6" cy="7.4" r=".6" fill="currentColor"/></svg>Posts</a>
  <a href="#financeiro" data-t="financeiro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="1.5"/><path d="M3 10h18M7 15h3"/><path d="M16 15h1"/></svg>Financeiro</a>
  <a href="#perfil" data-t="perfil"><svg><use href="#i-user"/></svg>Meus dados</a>
 </div></nav>
@@ -616,8 +656,8 @@ const EXEMPLOS=[
  {nome:'Instalação de regulador e válvulas',cat:'Gás industrial',preco:250,un:'un',desc:'Montagem de regulador de pressão, registros e válvulas de bloqueio no ponto de consumo.'},
  {nome:'Teste de estanqueidade',cat:'Gás industrial',preco:400,un:'serviço',desc:'Teste de pressão da rede para garantir que não há vazamentos, com registro do resultado.'}
 ];
-const COLS=['servicos','clientes','orcamentos','agenda','funcionarios','lancamentos'];
-const S={finM:null,c:{servicos:[],clientes:[],orcamentos:[],agenda:[],funcionarios:[],lancamentos:[]},perfil:{},mode:null,canWrite:true,cat:'',ptab:'feito',open:'',calM:null,dia:ymd(new Date())};
+const COLS=['servicos','clientes','orcamentos','agenda','funcionarios','lancamentos','posts'];
+const S={finM:null,c:{servicos:[],clientes:[],orcamentos:[],agenda:[],funcionarios:[],lancamentos:[],posts:[]},perfil:{},mode:null,canWrite:true,cat:'',ptab:'feito',open:'',calM:null,dia:ymd(new Date())};
 let db=null,draft=loadDraft();
 
 /* ---------- armazenamento ---------- */
@@ -638,7 +678,7 @@ function startLocal(){
  COLS.forEach(k=>S.c[k]=(d.c&&d.c[k])||[]);S.perfil=d.perfil||{};saveLocal();
  status('Modo sem conexão: os dados ficam salvos só neste aparelho.');renderAll();
 }
-const RENDER={servicos:()=>{renderCat();renderSel()},clientes:()=>{renderPedidos();renderCliSel()},orcamentos:()=>{renderPedidos();renderAgenda();renderFin()},lancamentos:()=>{renderFin();renderPedidos()},agenda:()=>{renderAgenda();renderPedidos()},funcionarios:()=>{renderAgenda();renderFin()}};
+const RENDER={servicos:()=>{renderCat();renderSel()},clientes:()=>{renderPedidos();renderCliSel()},orcamentos:()=>{renderPedidos();renderAgenda();renderFin()},lancamentos:()=>{renderFin();renderPedidos()},agenda:()=>{renderAgenda();renderPedidos()},funcionarios:()=>{renderAgenda();renderFin()},posts:()=>renderPosts()};
 async function put(col,o){
  if(S.mode==='db')return db.doc(col+'/'+o.id).set(o);
  const a=S.c[col],i=a.findIndex(x=>x.id===o.id);i<0?a.push(o):a[i]=o;saveLocal();RENDER[col]();
@@ -1099,10 +1139,66 @@ $('#exemplos').onclick=async()=>{const have=new Set(S.c.servicos.map(s=>(s.nome|
  try{for(const [i,e] of EXEMPLOS.entries()){if(have.has(e.nome.toLowerCase()))continue;await put('servicos',{id:uid(),ordem:S.c.servicos.length+i,...e});n++}
   toast(n?`${n} serviço(s) de exemplo adicionados`:'Os exemplos já estão no catálogo');if(n)go('catalogo')}catch(err){fail(err)}};
 
+
+/* ---------- posts do Instagram ---------- */
+// cada pessoa responde por conta própria (doc posts/<post>~<email>); o post fica aprovado com PRECISA aprovações e nenhum "não aprovado"
+let POSTS=null;S.potab='pend';S.poEdit='';S.poNao='';
+const PRECISA=2;
+const PST={pend:'Para aprovar',aprovado:'Aprovado',alterar:'Não aprovado'};
+const DOW=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const pDia=p=>{const d=new Date(p.data+'T12:00');return DOW[d.getDay()]+' '+p.data.slice(8)+'/'+p.data.slice(5,7)};
+const pHora=p=>{const [h,m]=p.hora.split(':');return +h+'h'+(m!=='00'?m:'')};
+const meKey=()=>(S.me||'este-aparelho').toLowerCase();
+const meNome=()=>S.meNome||(S.me?S.me.split('@')[0]:'Você');
+const poResps=id=>(S.c.posts||[]).filter(x=>x.post===id&&PST[x.status]).sort((a,b)=>(a.em||'').localeCompare(b.em||''));
+const poMinha=id=>poResps(id).find(x=>x.email===meKey());
+const poSt=p=>{const r=poResps(p.id);return r.some(x=>x.status==='alterar')?'alterar':r.filter(x=>x.status==='aprovado').length>=PRECISA?'aprovado':'pend'};
+async function loadPosts(){try{const r=await fetch('posts/posts.json',{cache:'no-cache'});if(!r.ok)throw new Error(r.status);POSTS=(await r.json()).posts||[]}catch(e){POSTS=POSTS||[];$('#poLista').innerHTML='<div class="empty"><b>Não foi possível carregar os posts.</b><br>Verifique a internet e abra a aba de novo.</div>';console.error(e);return}renderPosts()}
+function renderPosts(){
+ if(!POSTS)return;
+ const cnt=k=>k==='todos'?POSTS.length:POSTS.filter(p=>poSt(p)===k).length;
+ const tabs=[['pend','Para aprovar'],['aprovado','Aprovados'],['alterar','Não aprovados'],['todos','Todos']];
+ $('#poTabs').innerHTML=tabs.map(([k,l])=>`<button type="button" data-pot="${k}" aria-pressed="${S.potab===k}">${l} <i>${cnt(k)}</i></button>`).join('');
+ const l=POSTS.filter(p=>S.potab==='todos'||poSt(p)===S.potab).sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
+ const box=$('#poLista');
+ if(!l.length){box.innerHTML=`<div class="empty"><b>${S.potab==='pend'?'Nenhum post esperando aprovação.':'Nenhum post aqui.'}</b></div>`;return}
+ const fdt=iso=>iso?new Date(iso).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',' às'):'';
+ box.innerHTML=l.map(p=>{const rs=poResps(p.id),mi=poMinha(p.id),st=poSt(p),id=esc(p.id),fig=(p.figurinha||'').replace(/^Figurinha\s+/i,''),feed=p.tipo==='feed';
+  const ok=rs.filter(x=>x.status==='aprovado').length;
+  const stTxt=st==='pend'?(ok?`Falta ${PRECISA-ok} aprovação`:'Para aprovar'):PST[st];
+  const lista=rs.length?`<div class="pof"><span class="eyebrow">Aprovações</span>${rs.map(x=>`<div class="pores st-${x.status}"><span><b>${esc(x.nome||x.email)}</b> · ${x.status==='aprovado'?'Aprovado':'Não aprovado'}</span>${x.status==='alterar'&&x.obs?`<p>${esc(x.obs)}</p>`:''}<span class="meta">${esc(fdt(x.em))}</span></div>`).join('')}</div>`:'';
+  const editando=S.poEdit===p.id;
+  const nao=S.poNao===p.id?`<div class="potx"><label for="poObs-${id}">O que você gostaria que mudasse?</label><textarea id="poObs-${id}" placeholder="Ex.: trocar a frase, mudar a cor, outro horário…">${esc(mi&&mi.status==='alterar'?mi.obs:'')}</textarea>
+   <div class="acts2" style="margin-top:10px"><button class="sm pri" type="button" data-pos="${id}">Enviar pedido de alteração</button><button class="sm ghost" type="button" data-poc="${id}">Cancelar</button></div></div>`:'';
+  const ask=!S.canWrite||nao?'':mi&&!editando?`<div class="acts2"><button class="sm ghost" type="button" data-poe="${id}">Mudar minha resposta</button></div>`
+   :`<div class="acts2"><button class="sm pri" type="button" data-poa="${id}">Aprovado</button><button class="sm" type="button" data-pon="${id}">Não aprovado</button>${editando?`<button class="sm ghost" type="button" data-poc="${id}">Cancelar</button>`:''}</div>`;
+  return `<article class="card po"><div class="poh"><div><span class="n">${esc(pDia(p))} · ${esc(pHora(p))}</span><h3>${esc(feed?p.titulo:'Story do dia')}</h3></div>
+   <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span class="badge ${feed?'t-feed':''}">${feed?'Post do feed':'Story'}</span><span class="badge st-${st}">${stTxt}</span></div></div>
+   <div class="pob"><a class="poimg ${feed?'feed':'story'}" href="${esc(p.img)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(p.img)}" alt="Arte do ${feed?'post':'story'} de ${esc(pDia(p))}"></a>
+   <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="pof"><span class="eyebrow">Quando</span><p>${esc(pDia(p))} às ${esc(pHora(p))} · ${feed?'Post do feed':'Story'}</p></div>
+    ${fig?`<div class="pof"><span class="eyebrow">Figurinha</span><p>${esc(fig)}</p></div>`:''}
+    ${feed?`<div class="pof"><span class="eyebrow">Legenda</span><p>${esc(p.legenda)}</p></div><div class="pof"><span class="eyebrow">Hashtags</span><p class="tags">${esc(p.hashtags)}</p></div>`:`<div class="pof"><span class="eyebrow">Legenda</span><p class="meta">Story não leva legenda.${fig?' A figurinha vai logo abaixo do texto da arte.':''}</p></div>`}
+    <div class="acts2">${feed?`<button class="sm ghost" type="button" data-pocp="${id}">Copiar legenda</button>`:''}<a class="sm ghost btn" href="${esc(p.img)}" download>Baixar imagem</a></div>
+    ${lista}${nao}${ask}
+   </div></div></article>`}).join('');
+}
+$('#poTabs').addEventListener('click',e=>{const b=e.target.closest('[data-pot]');if(!b)return;S.potab=b.dataset.pot;S.poEdit='';S.poNao='';renderPosts()});
+$('#poLista').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ const salvar=async(post,status,obs)=>{const k=meKey();try{await put('posts',{id:post+'~'+k,post,email:k,nome:meNome(),status,obs:obs||'',em:new Date().toISOString()});S.poEdit='';S.poNao='';toast(status==='aprovado'?'Você aprovou o post':'Pedido de alteração enviado');renderPosts()}catch(err){fail(err)}};
+ if(d.poa)salvar(d.poa,'aprovado');
+ else if(d.pon){S.poNao=d.pon;renderPosts();setTimeout(()=>{const t=document.getElementById('poObs-'+d.pon);t&&t.focus()},30)}
+ else if(d.pos){const t=document.getElementById('poObs-'+d.pos),v=(t&&t.value||'').trim();if(!v){toast('Escreva o que gostaria que mudasse.');t&&t.focus();return}salvar(d.pos,'alterar',v)}
+ else if(d.poc){S.poNao='';S.poEdit='';renderPosts()}
+ else if(d.poe){S.poEdit=d.poe;S.poNao='';renderPosts()}
+ else if(d.pocp){const p=POSTS.find(x=>x.id===d.pocp);try{await navigator.clipboard.writeText(p.legenda+'\n\n'+p.hashtags);toast('Legenda copiada')}catch(_){toast('Não foi possível copiar.')}}
+});
+loadPosts();
+
 /* ---------- navegação e início ---------- */
 function renderPerm(){document.querySelectorAll('[data-w]').forEach(b=>b.hidden=!S.canWrite);if(S.canWrite)$('#cliNovoP').hidden=S.ptab!=='clientes'}
-function renderAll(){renderHead();renderCat();renderSel();renderCliSel();renderPedidos();renderAgenda();renderFin();renderPerm();calc()}
-const TABS=['catalogo','orcamento','pedidos','agenda','financeiro','perfil'];
+function renderAll(){renderHead();renderCat();renderSel();renderCliSel();renderPedidos();renderAgenda();renderFin();renderPosts();renderPerm();calc()}
+const TABS=['catalogo','orcamento','pedidos','agenda','posts','financeiro','perfil'];
 function route(){const h=location.hash.slice(1),t=TABS.includes(h)?h:'catalogo';
  TABS.forEach(x=>{document.getElementById('v-'+x).classList.toggle('on',x===t);document.querySelector(`nav [data-t=${x}]`).classList.toggle('on',x===t)});scrollTo(0,0)}
 addEventListener('hashchange',route);
@@ -1153,13 +1249,13 @@ if(!window.supabase||!CFG.url||!CFG.key){
 }else{
  sb=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'hp-auth'}});
  let modo='entrar';
- const setModo=m=>{modo=m;const c=m==='criar';$('#lSenha2W').hidden=!c;$('#lSenha2').required=c;$('#lBtn').textContent=c?'Criar conta':'Entrar';$('#lModo').textContent=c?'Já tem conta? Entrar':'Não tem conta? Criar conta';$('#lSenha').autocomplete=c?'new-password':'current-password';lockMsg('')};
+ const setModo=m=>{modo=m;const c=m==='criar';$('#lSenha2W').hidden=!c;$('#lSenha2').required=c;$('#lNomeW').hidden=!c;$('#lNome').required=c;$('#lBtn').textContent=c?'Criar conta':'Entrar';$('#lModo').textContent=c?'Já tem conta? Entrar':'Não tem conta? Criar conta';$('#lSenha').autocomplete=c?'new-password':'current-password';lockMsg('')};
  $('#lModo').onclick=()=>setModo(modo==='criar'?'entrar':'criar');
  const errTxt=e=>{const m=(e&&e.message)||'';return /invalid login/i.test(m)?'E-mail ou senha incorretos.':/not confirmed/i.test(m)?'Confirme o e-mail pelo link que enviamos e tente de novo.':/already registered|already exists/i.test(m)?'Este e-mail já tem conta. Toque em Entrar.':/password/i.test(m)?'A senha precisa ter pelo menos 6 caracteres.':/rate limit|seconds|security purposes/i.test(m)?'Muitas tentativas. Aguarde 1 minuto.':/signups not allowed|disabled/i.test(m)?'A criação de contas está desligada.':'Não foi possível agora. Tente de novo.'};
  $('#fLogin').onsubmit=async e=>{e.preventDefault();lockMsg('');const b=$('#lBtn'),email=$('#lEmail').value.trim(),senha=$('#lSenha').value;
   if(modo==='criar'&&senha!==$('#lSenha2').value){lockMsg('As senhas não são iguais.');return}
   b.disabled=true;const t=b.textContent;b.textContent=modo==='criar'?'Criando…':'Entrando…';
-  let r;if(modo==='criar'){r=await sb.auth.signUp({email,password:senha,options:{emailRedirectTo:location.origin+location.pathname}});
+  let r;if(modo==='criar'){r=await sb.auth.signUp({email,password:senha,options:{emailRedirectTo:location.origin+location.pathname,data:{nome:$('#lNome').value.trim()}}});
    if(!r.error&&!r.data.session){const x=await sb.auth.signInWithPassword({email,password:senha});if(x.error){b.disabled=false;b.textContent=t;lockMsg(/not confirmed/i.test(x.error.message)?'Conta criada. Abra o e-mail de confirmação que enviamos e depois toque em Entrar.':errTxt(x.error));setModo('entrar');return}}}
   else r=await sb.auth.signInWithPassword({email,password:senha});
   b.disabled=false;b.textContent=t;if(r.error)lockMsg(errTxt(r.error))};
@@ -1169,6 +1265,7 @@ if(!window.supabase||!CFG.url||!CFG.key){
   lockMsg(error?(error.status===429||/rate|seconds|security/i.test(error.message)?'O e-mail já foi enviado. Confira a caixa de entrada e o spam, ou aguarde 1 minuto para pedir de novo.':'Não foi possível enviar agora.'):'Enviamos um link para '+email+'. Abra o e-mail neste aparelho para criar uma senha nova.')};
  const novaSenha=()=>{$('#fLogin').hidden=true;$('#espera').hidden=true;$('#fNova').hidden=false;showLogin();setTimeout(()=>$('#nSenha').focus(),50)};
  $('#trocaSenha').onclick=novaSenha;
+ $('#meNomeOk').onclick=async()=>{const n=$('#meNome').value.trim();if(!n){toast('Digite seu nome.');return}const {error}=await sb.auth.updateUser({data:{nome:n}});if(error){toast('Não foi possível salvar.');return}S.meNome=n;toast('Nome salvo');renderPosts()};
  $('#fNova').onsubmit=async e=>{e.preventDefault();const a=$('#nSenha').value;if(a!==$('#nSenha2').value){$('#nMsg').textContent='As senhas não são iguais.';return}
   $('#nBtn').disabled=true;const {error}=await sb.auth.updateUser({password:a});$('#nBtn').disabled=false;
   if(error){$('#nMsg').textContent=/different|same/i.test(error.message)?'Use uma senha diferente da anterior.':/password/i.test(error.message)?'A senha precisa ter pelo menos 6 caracteres.':'Não foi possível salvar. Tente de novo.';return}
@@ -1178,7 +1275,7 @@ if(!window.supabase||!CFG.url||!CFG.key){
  let started=false;
  sb.auth.onAuthStateChange((ev,session)=>{
   if(ev==='PASSWORD_RECOVERY'){novaSenha();return}
-  if(session){if(started||!$('#fNova').hidden)return;started=true;$('#contaInfo').textContent='Conectado como '+(session.user.email||'')+'.';
+  if(session){if(started||!$('#fNova').hidden)return;started=true;S.me=session.user.email||'';S.meNome=((session.user.user_metadata||{}).nome||'').trim();$('#meNome').value=S.meNome;$('#contaInfo').textContent='Conectado como '+(session.user.email||'')+'.';
    sb.rpc('tenho_acesso').then(({data,error})=>{
     if(error){started=false;lockMsg('Sem conexão. Verifique a internet e tente de novo.');showLogin();return}
     if(!data){$('#fLogin').hidden=true;$('#espera').hidden=false;$('#esperaEmail').textContent='Conta: '+(session.user.email||'');showLogin();return}
