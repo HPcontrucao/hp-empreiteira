@@ -506,9 +506,18 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
   <p class="note">Quem cria uma conta no app só consegue ver os dados depois de ser liberado aqui.</p>
   <div id="acPend"></div>
   <div id="acLista"></div>
+  <div id="cpBox" hidden style="max-width:520px;margin-top:18px">
+   <p class="eyebrow">Criar perfil para outra pessoa</p>
+   <p class="note">Crie o login de quem vai usar o app. Depois passe o e-mail e a senha para a pessoa; ela pode trocar a senha em Meus dados.</p>
+   <div><label for="cpNome">Nome</label><input id="cpNome" autocomplete="off" placeholder="Ex.: Yara"></div>
+   <div style="margin-top:10px"><label for="cpEmail">E-mail</label><input id="cpEmail" type="email" inputmode="email" autocomplete="off"></div>
+   <div style="margin-top:10px"><label for="cpSenha">Senha inicial</label><input id="cpSenha" type="text" autocomplete="off" minlength="6" placeholder="Pelo menos 6 caracteres"></div>
+   <button id="cpOk" type="button" class="pri" style="margin-top:12px">Criar perfil</button>
+   <p class="note" id="cpMsg" style="margin-top:10px" role="status"></p>
+  </div>
   <div class="sect">Conta</div>
   <p class="note" id="contaInfo">Conectado.</p>
-  <div class="row" style="max-width:520px;align-items:flex-end;margin-bottom:12px"><div style="flex:1"><label for="meNome">Seu nome (aparece nas aprovações dos posts)</label><input id="meNome" autocomplete="name"></div><button id="meNomeOk" type="button">Salvar nome</button></div>
+  <div style="max-width:520px;margin-bottom:14px"><label for="meNome">Seu nome (aparece nas aprovações dos posts)</label><div style="display:flex;gap:8px;margin-top:6px"><input id="meNome" autocomplete="name" style="flex:1;min-width:0"><button id="meNomeOk" type="button" style="flex:none">Salvar nome</button></div></div>
   <div class="row" style="max-width:520px;flex-wrap:wrap"><button id="trocaSenha" type="button">Trocar minha senha</button><button id="sair" type="button">Sair da conta</button></div>
  </section>
 </div></main>
@@ -1279,7 +1288,7 @@ if(!window.supabase||!CFG.url||!CFG.key){
    sb.rpc('tenho_acesso').then(({data,error})=>{
     if(error){started=false;lockMsg('Sem conexão. Verifique a internet e tente de novo.');showLogin();return}
     if(!data){$('#fLogin').hidden=true;$('#espera').hidden=false;$('#esperaEmail').textContent='Conta: '+(session.user.email||'');showLogin();return}
-    hideLogin();startDb();carregarAcesso()})}
+    hideLogin();startDb();carregarAcesso();$('#cpBox').hidden=false})}
   else if(ev!=='INITIAL_SESSION'||!started)showLogin();
  });
 }
@@ -1302,6 +1311,25 @@ document.addEventListener('click',async e=>{const l=e.target.closest('[data-lib]
  if(l){const {error}=await sb.from('acesso').insert({email:l.dataset.lib});error?toast('Não foi possível liberar.'):toast('Acesso liberado');carregarAcesso()}
  if(t){if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='Confirmar';setTimeout(()=>{if(t.isConnected){t.dataset.ok='';t.textContent='Tirar acesso'}},4000);return}
   const {error}=await sb.from('acesso').delete().eq('email',t.dataset.tir);error?toast('Não foi possível tirar o acesso.'):toast('Acesso retirado');carregarAcesso()}});
+
+$('#cpOk').onclick=async()=>{const nome=$('#cpNome').value.trim(),email=$('#cpEmail').value.trim().toLowerCase(),senha=$('#cpSenha').value,m=t=>$('#cpMsg').textContent=t;
+ if(!nome||!/^\S+@\S+\.\S+$/.test(email)){m('Preencha o nome e um e-mail válido.');return}
+ if(senha.length<6){m('A senha precisa ter pelo menos 6 caracteres.');return}
+ const b=$('#cpOk');b.disabled=true;m('Criando…');
+ try{
+  // cliente separado, sem guardar sessão, para não trocar a conta de quem está usando o app
+  const sb2=window.supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'hp-novo'}});
+  const {data,error}=await sb2.auth.signUp({email,password:senha,options:{data:{nome},emailRedirectTo:location.origin+location.pathname}});
+  const jaTem=(error&&/already|registered|exists/i.test(error.message))||(data&&data.user&&Array.isArray(data.user.identities)&&!data.user.identities.length);
+  if(error&&!jaTem){m(/password/i.test(error.message)?'A senha precisa ter pelo menos 6 caracteres.':/rate|seconds|security/i.test(error.message)?'Muitas tentativas agora. Aguarde alguns minutos e tente de novo.':'Não foi possível criar o perfil. Tente de novo.');return}
+  const {error:e2}=await sb.from('acesso').insert({email});
+  if(e2&&!/duplicate|unique/i.test(e2.message||'')){m('O perfil foi criado, mas não consegui liberar o acesso. Libere na lista acima.')}
+  else if(jaTem)m('Este e-mail já tinha conta. O acesso dele está liberado; ele entra com a senha que já usava.');
+  else if(data&&data.session)m(`Perfil de ${nome} criado. Passe o e-mail e a senha para a pessoa entrar.`);
+  else m(`Perfil de ${nome} criado. A pessoa precisa abrir o e-mail de confirmação antes de entrar.`);
+  if(!error)['#cpNome','#cpEmail','#cpSenha'].forEach(x=>$(x).value='');
+  carregarAcesso();
+ }catch(err){console.error(err);m('Não foi possível criar o perfil. Verifique a internet.')}finally{b.disabled=false}};
 addEventListener('hashchange',()=>{if(location.hash==='#perfil'&&S.mode==='db')carregarAcesso()});
 function startDb(){
  const d=sbDb(sb);
